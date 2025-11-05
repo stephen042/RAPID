@@ -26,7 +26,7 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'email_address' => "manager@" . config('app.domain'),
+            'email_address' => "info@" . env('APP_DOMAIN'),
             'email_verified_at' => now(),
             'password' => Hash::make('Secured@08'),
             'account_role' => "MANAGER",
