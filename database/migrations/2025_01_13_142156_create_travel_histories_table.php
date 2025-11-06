@@ -28,7 +28,14 @@ return new class extends Migration {
                 'Picked up',
                 'In Transit',
                 'Delayed',
-                'Delivered'
+                'Delivered',
+                'Held',
+                'Custom verification',
+                'GST (Goods and Services Tax)',
+                'Import Processing Charge (IPC)',
+                'Duty and Tax Assessment',
+                'Biosecurity',
+                'Port/Handling Charges'
             ])->default('Picked up');
 
             // Feedback about the shipment's status or journey

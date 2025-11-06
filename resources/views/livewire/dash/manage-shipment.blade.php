@@ -240,6 +240,7 @@
                                 <option value="Picked up">Picked up</option>
                                 <option value="In Transit">In Transit</option>
                                 <option value="Delayed">Delayed</option>
+                                <option value="Delivered">Delayed</option>
                                 <option value="Held">Held</option>
                                 <option value="Custom verification">Custom verification</option>
                                 <option value="GST (Goods and Services Tax)">GST (Goods and Services Tax)</option>
