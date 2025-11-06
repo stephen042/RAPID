@@ -1,4 +1,17 @@
 <div class="col-lg-8 col-xl-9">
+    <!-- Title and offcanvas button -->
+    <div class="d-flex align-items-center mb-3">
+        <!-- Title -->
+        <h1 class="h5 d-flex align-items-center mb-0 fw-light"><i class="bx bx-server me-2"></i>Manage Platform</h1>
+
+        <!-- Advanced filter responsive toggler START -->
+        <button class="btn btn-primary btn-sm d-lg-none rounded-3 flex-shrink-0 ms-auto" type="button"
+            data-bs-toggle="offcanvas" data-bs-target="#offcanvasSidebar" aria-controls="offcanvasSidebar">
+            <i class="fas fa-sliders-h"></i> Menu
+        </button>
+        <!-- Advanced filter responsive toggler END -->
+
+    </div>
     <div class="d-flex align-items-center mb-3">
         <h1 class="h5 d-flex align-items-center mb-0 fw-light">
             <i class="bx bx-package me-2"></i>Create New Shipment
@@ -6,7 +19,7 @@
     </div>
 
     <div class="row g-3">
-        @if(session()->has('message'))
+        @if (session()->has('message'))
             <div class="col-lg-12">
                 <div class="alert alert-secondary border border-secondary border-dashed mb-2 rounded-4 alert-dismissible fade show"
                     role="alert">
