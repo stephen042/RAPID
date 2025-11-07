@@ -8,6 +8,9 @@ use Carbon\Carbon;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\AppMail;
+
 
 class ManageShipment extends Component
 {
@@ -17,6 +20,7 @@ class ManageShipment extends Component
     // Public properties for shipment details
     public $shipment_information;
     public $recipient_name;
+    public $recipient_email;
     public $destination;
     public $shipment_date;
     public $due_date;
@@ -54,6 +58,7 @@ class ManageShipment extends Component
     {
         // Load the shipment data
         $this->shipment_information = Shipment::where('tracking_id', $tracking_id)->first();
+        // dd($this->shipment_information);
 
         // Return true if the shipment data is found
         return $this->shipment_information;
@@ -64,6 +69,7 @@ class ManageShipment extends Component
     {
         // Fill the shipment details
         $this->recipient_name = $this->shipment_information->recipient_name;
+        $this->recipient_email = $this->shipment_information->recipient_email;
         $this->destination = $this->shipment_information->destination;
         $this->shipment_date = Carbon::parse($this->shipment_information->shipment_date)->format('Y-m-d H:i:s');
         $this->due_date = Carbon::parse($this->shipment_information->due_date)->format('Y-m-d H:i:s');
@@ -80,6 +86,7 @@ class ManageShipment extends Component
             // Update the shipment details
             $this->shipment_information->update([
                 'recipient_name' => $this->recipient_name,
+                'recipient_email' => $this->recipient_email,
                 'destination' => $this->destination,
                 'shipment_date' => $this->shipment_date,
                 'due_date' => $this->due_date,
@@ -121,12 +128,10 @@ class ManageShipment extends Component
     public function saveTravelHistory()
     {
         if ($this->shipment_information->travelHistories()->where('status', 'Delivered')->exists()) {
-            // Display a message indicating that no further travel history can be added
             session()->flash('travel_history_message', 'A new travel history cannot be added as the shipment is already marked as delivered. To proceed, please delete the existing Delivered status entry.');
             return;
         }
 
-        // Validate the input fields
         $this->validate([
             'travel_history_status' => 'required|string|max:255',
             'travel_history_feedback' => 'required|string|max:255',
@@ -135,11 +140,10 @@ class ManageShipment extends Component
             'travel_history_map_link' => 'required',
         ]);
 
-        // Extract the actual map link from the iframe src
         $map_link = $this->extractMapLink($this->travel_history_map_link);
 
-        // Create a new travel history entry
-        TravelHistory::create([
+        // Create the travel history entry
+        $history = TravelHistory::create([
             'shipment_id' => $this->shipment_information->id,
             'status' => $this->travel_history_status,
             'feedback' => $this->travel_history_feedback,
@@ -148,10 +152,43 @@ class ManageShipment extends Component
             'timestamp' => Carbon::parse($this->travel_history_timestamp)->format('Y-m-d H:i:s'),
         ]);
 
-        // Flash a message
-        session()->flash('travel_history_message', 'New travel history entry added successfully.');
+        // ✅ EMAIL CONTENT
+        $title = "Shipment Status Update";
+        $subject = "Update: Your Shipment ({$this->shipment_information->tracking_id})";
 
-        // Reset the form fields
+        $formattedDate = Carbon::parse($history->timestamp)->format('F j, Y • g:i A');
+
+        $body = "
+            Hello {$this->shipment_information->recipient_name},
+
+            There is an update on your shipment:
+
+            ---------------------------------------
+            🔹 Current Status: {$history->status}
+
+            🔹 Feedback: {$history->feedback}
+
+            🔹 Location: {$history->location}
+
+            🔹 Updated At: {$formattedDate}
+            ---------------------------------------
+
+            You can continue tracking your shipment with your Tracking ID:
+            {$this->shipment_information->tracking_id}
+        ";
+
+
+        // ✅ SEND THE EMAIL
+        Mail::to($this->shipment_information->recipient_email)
+            ->send(new AppMail(
+                title: $title,
+                body: $body,
+                subject: $subject
+            ));
+
+        session()->flash('travel_history_message', 'New travel history entry added successfully and email sent.');
+
+        // Reset fields
         $this->reset([
             'travel_history_status',
             'travel_history_feedback',
@@ -160,6 +197,7 @@ class ManageShipment extends Component
             'travel_history_timestamp'
         ]);
     }
+
 
     // Helper function to extract the map link from iframe src
     private function extractMapLink($iframeSrc)

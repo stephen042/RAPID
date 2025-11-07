@@ -17,6 +17,7 @@ class Shipment extends Model
     protected $fillable = [
         'tracking_id',
         'recipient_name',
+        'recipient_email',
         'destination',
         'shipment_date',
         'due_date',

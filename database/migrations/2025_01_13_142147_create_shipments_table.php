@@ -23,6 +23,7 @@ return new class extends Migration {
 
             // Recipient details
             $table->string('recipient_name');
+            $table->string('recipient_email');
             $table->string('destination');
 
             // Shipment and delivery dates

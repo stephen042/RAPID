@@ -7,6 +7,9 @@ use App\Models\Shipment;
 use Carbon\Carbon;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\AppMail;
+
 
 class CreateShipment extends Component
 {
@@ -14,6 +17,7 @@ class CreateShipment extends Component
     #[Title('Create Shipment')]
 
     public $recipient_name;
+    public $recipient_email;
     public $destination;
     public $shipment_date;
     public $due_date;
@@ -45,9 +49,10 @@ class CreateShipment extends Component
     // Method to save shipment data
     public function createShipment()
     {
-        Shipment::create([
+        $shipment = Shipment::create([
             'tracking_id' => $this->generateTrackingId(),
             'recipient_name' => $this->recipient_name,
+            'recipient_email' => $this->recipient_email,
             'destination' => $this->destination,
             'shipment_date' => Carbon::parse($this->shipment_date)->format('Y-m-d H:i:s'),
             'due_date' => Carbon::parse($this->due_date)->format('Y-m-d H:i:s'),
@@ -56,7 +61,51 @@ class CreateShipment extends Component
             'package_qty' => $this->package_qty,
         ]);
 
-        session()->flash('message', 'Shipment created successfully!');
+        // ✅ Prepare email content
+        $title = "Your Shipment Has Been Created";
+        $subject = "Shipment Confirmation – Tracking ID: {$shipment->tracking_id}";
+
+        // Format the dates
+        $formattedShipmentDate = Carbon::parse($shipment->shipment_date)->format('F j, Y • g:i A');
+        $formattedDueDate = Carbon::parse($shipment->due_date)->format('F j, Y • g:i A');
+
+        $body = "
+            Hello {$shipment->recipient_name},
+
+            We’re pleased to inform you that your shipment has been successfully created. Below are the details of your order:
+
+            ---------------------------------------
+            🔹 Tracking ID: {$shipment->tracking_id}
+
+            🔹 Reference Number: {$shipment->reference_number}
+
+            🔹 Destination: {$shipment->destination}
+
+            🔹 Shipment Date: {$formattedShipmentDate}
+
+            🔹 Due Date: {$formattedDueDate}
+
+            🔹 Package Weight: {$shipment->package_weight} kg
+
+            🔹 Package Quantity: {$shipment->package_qty}
+            ---------------------------------------
+
+            You can track your shipment anytime using your Tracking ID.
+            We will continue to send you email updates as your shipment progresses through each stage.
+
+            Thank you for choosing our courier service.
+            Safe delivery is our priority.
+        ";
+
+
+        // ✅ Send the email
+        Mail::to($shipment->recipient_email)->send(new AppMail(
+            title: $title,
+            body: $body,
+            subject: $subject
+        ));
+
+        session()->flash('message', 'Shipment created successfully and email sent!');
         $this->reset();
     }
 

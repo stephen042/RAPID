@@ -17,7 +17,7 @@
     </div>
 
     <div class="row g-3">
-        @if(session()->has('message'))
+        @if (session()->has('message'))
             <div class="col-lg-12">
                 <div class="alert alert-secondary border border-secondary border-dashed mb-2 rounded-4 alert-dismissible fade show"
                     role="alert">
@@ -39,6 +39,14 @@
                                 <input type="text" id="recipient_name"
                                     class="form-control rounded-4 border bg-body-tertiary border-dashed"
                                     wire:model="recipient_name" required>
+                            </div>
+                            <div class="col-lg-5">
+                                <label for="recipient_email" class="form-label text-uppercase small">
+                                    Recipient Email
+                                    <span class="text-danger">*</span></label>
+                                <input type="text" id="recipient_email"
+                                    class="form-control rounded-4 border bg-body-tertiary border-dashed"
+                                    wire:model="recipient_email" required>
                             </div>
 
                             <div class="col-lg-5">
@@ -124,8 +132,8 @@
                 </div>
             @else
                 <div class="row g-4 g-lg-3">
-                    @foreach($shipment_information->travelHistories->reverse() as $key => $history)
-                        @if($loop->first)
+                    @foreach ($shipment_information->travelHistories->reverse() as $key => $history)
+                        @if ($loop->first)
                             <div class="col-lg-6">
                                 <div class="card h-100 bg-black rounded-4 text-white" data-bs-theme="dark">
                                     <div class="card-body pb-0">
@@ -219,12 +227,13 @@
                 </div>
                 <div class="modal-body">
 
-                    @if(session()->has('travel_history_message'))
+                    @if (session()->has('travel_history_message'))
                         <div class="col-lg-12">
                             <div class="alert alert-secondary border border-secondary border-dashed mb-3 mt-2 rounded-4 alert-dismissible fade show"
                                 role="alert">
                                 <strong>Feedback!</strong> {{ session('travel_history_message') }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"
+                                    aria-label="Close"></button>
                             </div>
                         </div>
                     @endif
@@ -282,11 +291,20 @@
                 </div>
                 <div
                     class="modal-footer d-inline-flex align-items-center border border-dashed border-top-1 border-start-0 border-end-0 border-bottom-0">
-                    <button type="button" class="btn btn-dark rounded-4 border border-secondary border-dashed me-auto"
-                        data-bs-dismiss="modal"><i class="bx bx-reset me-2"></i>Cancel</button>
-                    <button type="button" wire:click="saveTravelHistory" class="btn btn-primary rounded-4">
-                        <i class="bx bx-save me-2"></i>Save Changes
+                    <button type="button"
+                        class="btn btn-dark rounded-4 border border-secondary border-dashed me-auto"
+                        data-bs-dismiss="modal"><i class="bx bx-reset me-2"></i>Cancel
                     </button>
+
+                    <button type="button" wire:click="saveTravelHistory" wire:loading.attr="disabled"
+                        wire:target="saveTravelHistory" class="btn btn-primary rounded-4">
+
+                        <!-- Normal content -->
+                        <span wire:target="saveTravelHistory">
+                            <i class="bx bx-save me-2"></i>Save Changes
+                        </span>
+                    </button>
+
                 </div>
             </div>
         </div>
