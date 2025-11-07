@@ -8,7 +8,7 @@ use Carbon\Carbon;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Illuminate\Support\Facades\Mail;
-use App\Mail\AppMail;
+use App\Mail\Appmail;
 
 
 class CreateShipment extends Component
@@ -99,7 +99,7 @@ class CreateShipment extends Component
 
 
         // ✅ Send the email
-        Mail::to($shipment->recipient_email)->send(new AppMail(
+        Mail::to($shipment->recipient_email)->send(new Appmail(
             title: $title,
             body: $body,
             subject: $subject

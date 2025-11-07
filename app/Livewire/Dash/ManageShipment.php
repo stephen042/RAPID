@@ -9,7 +9,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Illuminate\Support\Facades\Mail;
-use App\Mail\AppMail;
+use App\Mail\Appmail;
 
 
 class ManageShipment extends Component
@@ -180,7 +180,7 @@ class ManageShipment extends Component
 
         // ✅ SEND THE EMAIL
         Mail::to($this->shipment_information->recipient_email)
-            ->send(new AppMail(
+            ->send(new Appmail(
                 title: $title,
                 body: $body,
                 subject: $subject
