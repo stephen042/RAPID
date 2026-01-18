@@ -69,11 +69,21 @@ class Tracker extends Component
      * @param $map_link
      * @return bool
      */
-    private function isValidMapLink($map_link)
+    // private function isValidMapLink($map_link)
+    // {
+    //     // Validate if the map link is a valid Google Maps URL
+    //     return filter_var($map_link, FILTER_VALIDATE_URL); //&& str_contains($map_link, 'google.com/maps');
+    // }
+
+    private function isValidMapLink($htmlString)
     {
-        // Validate if the map link is a valid Google Maps URL
-        return filter_var($map_link, FILTER_VALIDATE_URL) && str_contains($map_link, 'google.com/maps');
+        // Check if string contains <iframe and a src pointing to a google maps domain
+        $isIframe = stripos($htmlString, '<iframe') !== false;
+        $isGoogleMap = preg_match('/src="https?:\/\/(www\.)?(google\.com\/maps|maps\.google\.com)/i', $htmlString);
+
+        return $isIframe && $isGoogleMap;
     }
+
 
     public function render()
     {

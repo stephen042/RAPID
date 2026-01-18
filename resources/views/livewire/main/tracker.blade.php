@@ -5,7 +5,7 @@
             <div class="row">
 
                 <div class="col-lg-12">
-                    @if(session()->has('message'))
+                    @if (session()->has('message'))
                         <div class="alert alert-secondary border border-secondary border-dashed mb-4 rounded-4 alert-dismissible fade show"
                             role="alert">
                             <strong>Feedback!</strong> {{ session('message') }}
@@ -131,8 +131,8 @@
                                 </h3>
 
                                 <div class="row g-4 g-lg-3">
-                                    @foreach($shipment_information->travelHistories->reverse() as $key => $history)
-                                        @if($loop->first)
+                                    @foreach ($shipment_information->travelHistories->reverse() as $key => $history)
+                                        @if ($loop->first)
                                             <div class="col-lg-4">
                                                 <div class="card h-100 bg-black rounded-4 text-white" data-bs-theme="dark">
                                                     <div class="card-body pb-0">
@@ -162,7 +162,8 @@
                                                     <div class="card-footer bg-transparent pt-0">
                                                         <span
                                                             class="small mb-0 btn btn-xs rounded-4 border border-dashed border-primary btn-outline-primary d-inline-flex align-items-center fw-bold">
-                                                            <i class="bx bx-meteor bx-tada me-1 fs-6"></i>{{ $history->status }}
+                                                            <i
+                                                                class="bx bx-meteor bx-tada me-1 fs-6"></i>{{ $history->status }}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -190,7 +191,8 @@
                                                     <div class="card-footer bg-transparent pt-0">
                                                         <span
                                                             class="small mb-0 btn btn-xs rounded-4 border border-dashed border-primary btn-outline-primary d-inline-flex align-items-center fw-bold">
-                                                            <i class="bx bx-meteor bx-tada me-1 fs-6"></i>{{ $history->status }}
+                                                            <i
+                                                                class="bx bx-meteor bx-tada me-1 fs-6"></i>{{ $history->status }}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -204,8 +206,8 @@
                         <div class="card rounded-4 bg-body-tertiary mb-4">
                             <div class="card-body mx-auto">
                                 <div class="mb-4 mb-lg-3 mt-2 text-center">
-                                    <img style="height: 55px;" class="light-mode-item" src="{{ asset('images/logo.svg') }}"
-                                        alt="logo">
+                                    <img style="height: 55px;" class="light-mode-item"
+                                        src="{{ asset('images/logo.svg') }}" alt="logo">
                                     <img class="dark-mode-item" style="height: 55px;"
                                         src="{{ asset('images/logo-light.svg') }}" alt="logo">
                                 </div>
@@ -225,9 +227,10 @@
                         </script>
 
                         <!-- Map -->
-                        @if ($map_link != null)
-                            <iframe class="w-100 rounded-4 h-200px h-lg-400px grayscale" src="{{ $map_link }}"
-                                aria-hidden="false" tabindex="0"></iframe>
+                        @if ($map_link)
+                            <div class="w-100 rounded-4 h-200px h-lg-400px grayscale">
+                                {!! $map_link !!}
+                            </div>
                         @endif
                     </div>
                 @endempty
@@ -253,7 +256,8 @@
             </div>
 
             <!-- Service box START -->
-            <div class="swiper" data-swiper-options='{
+            <div class="swiper"
+                data-swiper-options='{
             "loop": false,
             "spaceBetween": 30,
             "pagination":{
@@ -304,7 +308,8 @@
                         <div class="card rounded-4 bg-dark p-5 mt-lg-4" data-bs-theme="dark">
                             <!-- Card header -->
                             <div class="card-header bg-transparent d-flex justify-content-between p-0 pb-6">
-                                <h5 class="me-4 mb-0"><a href="javascript:void(0);" class="stretched-link">International
+                                <h5 class="me-4 mb-0"><a href="javascript:void(0);"
+                                        class="stretched-link">International
                                         Shipping</a></h5>
                                 <!-- Button -->
                                 <a href="javascript:void(0);" class="btn btn-round btn-light border flex-shrink-0"><i

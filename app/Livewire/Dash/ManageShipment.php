@@ -134,13 +134,14 @@ class ManageShipment extends Component
 
         $this->validate([
             'travel_history_status' => 'required|string|max:255',
-            'travel_history_feedback' => 'required|string|max:255',
+            'travel_history_feedback' => 'required|string|max:1000',
             'travel_history_location' => 'required|string|max:255',
             'travel_history_timestamp' => 'required',
             'travel_history_map_link' => 'required',
         ]);
 
-        $map_link = $this->extractMapLink($this->travel_history_map_link);
+        // $map_link = $this->extractMapLink($this->travel_history_map_link);
+        $map_link = $this->travel_history_map_link;
 
         // Create the travel history entry
         $history = TravelHistory::create([
