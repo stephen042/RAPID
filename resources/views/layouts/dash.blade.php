@@ -520,9 +520,6 @@
     <!-- Theme Functions -->
     <script src="{{ asset('js/functions.js') }}"></script>
 
-    <!-- Start of HubSpot Embed Code -->
-    {{-- <script type="text/javascript" id="hs-script-loader" async defer src="//js-eu1.hs-scripts.com/147062499.js"></script> --}}
-    <!-- End of HubSpot Embed Code -->
     
 {{-- <script src="https://cdn.commoninja.com/sdk/latest/commonninja.js" defer></script>
 <div class="commonninja_component pid-390f8c14-aaf3-470e-8bf7-b7470796a5b9"></div> --}}

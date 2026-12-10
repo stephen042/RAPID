@@ -99,6 +99,8 @@
 
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.0/dist/JsBarcode.all.min.js"></script>
 
+    <script id="chatway" async="true" src="https://cdn.chatway.app/widget.js?id=WB4eexLLZa92"></script>
+
 </head>
 
 <body>
@@ -342,8 +344,6 @@
     <!-- Theme Functions -->
     <script src="{{ asset('js/functions.js') }}"></script>
 
-    <!-- JivoSite Code -->
-    <script src="//code.jivosite.com/widget/OWZ5QhndBb" async></script>
 
 </body>
 
