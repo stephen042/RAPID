@@ -15,6 +15,35 @@
     <meta name="description"
         content="Your trusted logistics company specializing in fast, secure deliveries locally and internationally.">
 
+    <!-- SEO Meta Tags -->
+    <meta name="author" content="{{ config('app.name', 'Laravel') }}">
+    <meta name="description"
+        content="Your trusted logistics company specializing in fast, secure deliveries locally and internationally.">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-icon.svg') }}">
+    <link rel="shortcut icon" href="{{ asset('images/logo-icon.svg') }}">
+
+    <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ config('app.name', 'Laravel') }}">
+    <meta property="og:title" content="{{ config('app.name', 'Laravel') }} | Fast & Secure Logistics">
+    <meta property="og:description"
+        content="Your trusted logistics company specializing in fast, secure deliveries locally and internationally.">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="{{ asset('images/logo-icon.png') }}">
+    <meta property="og:image:secure_url" content="{{ asset('images/logo-icon.png') }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ config('app.name', 'Laravel') }} | Fast & Secure Logistics">
+    <meta name="twitter:description"
+        content="Your trusted logistics company specializing in fast, secure deliveries locally and internationally.">
+    <meta name="twitter:image" content="{{ asset('images/logo-icon.png') }}">
+
     <!-- Dark mode -->
     <script>
         const storedTheme = localStorage.getItem('theme')
@@ -26,7 +55,7 @@
             return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'light'
         }
 
-        const setTheme = function (theme) {
+        const setTheme = function(theme) {
             if (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
                 document.documentElement.setAttribute('data-bs-theme', 'dark')
             } else {
@@ -72,7 +101,6 @@
 
             }
         })
-
     </script>
 
     <!-- Favicon -->
@@ -158,8 +186,8 @@
                 <ul class="nav align-items-center dropdown-hover ms-sm-2">
                     <!-- Dark mode option START -->
                     <li class="nav-item dropdown dropdown-animation">
-                        <button class="btn btn-link mb-0 px-2 lh-1" id="bd-theme" type="button" aria-expanded="false"
-                            data-bs-toggle="dropdown" data-bs-display="static">
+                        <button class="btn btn-link mb-0 px-2 lh-1" id="bd-theme" type="button"
+                            aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static">
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
                                 class="bi bi-circle-half theme-icon-active fill-mode fa-fw" viewBox="0 0 16 16">
                                 <path d="M8 15A7 7 0 1 0 8 1v14zm0 1A8 8 0 1 1 8 0a8 8 0 0 1 0 16z" />
@@ -182,8 +210,9 @@
                             <li class="mb-1">
                                 <button type="button" class="dropdown-item d-flex align-items-center"
                                     data-bs-theme-value="dark">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
-                                        class="bi bi-moon-stars-fill fa-fw mode-switch me-1" viewBox="0 0 16 16">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                        fill="currentColor" class="bi bi-moon-stars-fill fa-fw mode-switch me-1"
+                                        viewBox="0 0 16 16">
                                         <path
                                             d="M6 .278a.768.768 0 0 1 .08.858 7.208 7.208 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277.527 0 1.04-.055 1.533-.16a.787.787 0 0 1 .81.316.733.733 0 0 1-.031.893A8.349 8.349 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.752.752 0 0 1 6 .278z" />
                                         <path
@@ -195,8 +224,9 @@
                             <li>
                                 <button type="button" class="dropdown-item d-flex align-items-center active"
                                     data-bs-theme-value="auto">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
-                                        class="bi bi-circle-half fa-fw mode-switch me-1" viewBox="0 0 16 16">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                        fill="currentColor" class="bi bi-circle-half fa-fw mode-switch me-1"
+                                        viewBox="0 0 16 16">
                                         <path d="M8 15A7 7 0 1 0 8 1v14zm0 1A8 8 0 1 1 8 0a8 8 0 0 1 0 16z" />
                                         <use href="#"></use>
                                     </svg>Auto
