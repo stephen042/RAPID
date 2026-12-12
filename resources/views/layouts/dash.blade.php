@@ -281,7 +281,13 @@
                                                 <li class="nav-item">
                                                     <a class="nav-link d-flex align-items-center rounded-4 {{ request()->routeIs('admin-settings') ? 'active' : '' }}"
                                                         href="{{ route('admin-settings') }}">
-                                                        <i class="bx bx-envelope fs-6 me-2 mt-n1"></i>Email Settings
+                                                        <i class="bx bx-envelope fs-6 me-2 mt-n1"></i>Email Language Settings
+                                                    </a>
+                                                </li>
+                                                <li class="nav-item">
+                                                    <a class="nav-link d-flex align-items-center rounded-4 {{ request()->routeIs('email-campaigns') ? 'active' : '' }}"
+                                                        href="{{ route('email-campaigns') }}">
+                                                        <i class="bx bx-send fs-6 me-2 mt-n1"></i>Send User Email
                                                     </a>
                                                 </li>
                                             @endif

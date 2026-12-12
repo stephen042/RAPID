@@ -14,9 +14,13 @@ return [
         'team' => 'Ihr :company Team',
     ],
 
+    'campaigns' => [
+        'untitled' => 'Unbenannte Kampagne',
+    ],
+
     'footer' => [
         'tagline' => 'Ihr zuverlässiger Partner für schnelle und sichere Lieferungen.',
-        'questions' => 'Fragen zu Ihrer Sendung? Unser Support-Team hilft Ihnen gerne weiter.',
+        'questions' => 'Fragen? Unser Support-Team hilft Ihnen gerne weiter.',
         'website' => 'Website',
         'email' => 'E-Mail',
         'phone' => 'Telefon',

@@ -27,7 +27,7 @@ class EmailTemplatesTest extends TestCase
         $html = (new ShipmentCreated($this->shipment(), 'en'))->render();
 
         $this->assertStringContainsString('Your shipment has been created', $html);
-        $this->assertStringContainsString('Track shipment', $html);
+        $this->assertStringContainsString('Track Your Shipment', $html);
         $this->assertStringContainsString('All rights reserved.', $html);
         $this->assertStringContainsString('AAVX-8717-1540-7146', $html);
         $this->assertStringNotContainsString('Ihre Sendung wurde erfolgreich erstellt', $html);

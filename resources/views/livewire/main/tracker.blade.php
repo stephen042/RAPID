@@ -152,7 +152,7 @@
                                                         </div>
                                                         <span
                                                             class="small btn btn-xs rounded-4 border border-dashed border-primary btn-outline-primary">
-                                                            {{ Carbon\Carbon::parse($shipment_information->timestamp)->format('jS F Y \b\y g:i a') }}
+                                                            {{ Carbon\Carbon::parse($history->timestamp)->format('jS F Y \b\y g:i a') }}
                                                         </span>
                                                         <p class="mt-2 mb-3 d-flex align-items-center small">
                                                             <i class='bx bx-chevrons-right me-1 text-primary fs-6'></i>

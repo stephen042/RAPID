@@ -7,16 +7,20 @@ return [
     ],
 
     'common' => [
-        'track_shipment' => 'Track shipment',
+        'track_shipment' => 'Track Your Shipment',
         'questions' => 'If you have any questions, simply reply to this email or contact our support team.',
         'support' => 'Contact support',
         'regards' => 'Kind regards',
         'team' => ':company Team',
     ],
 
+    'campaigns' => [
+        'untitled' => 'Untitled campaign',
+    ],
+
     'footer' => [
         'tagline' => 'Your trusted partner for fast and secure deliveries.',
-        'questions' => 'Questions about your shipment? Our support team is happy to help.',
+        'questions' => 'Questions? Our support team is happy to help.',
         'website' => 'Website',
         'email' => 'Email',
         'phone' => 'Phone',

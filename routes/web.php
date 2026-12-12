@@ -5,6 +5,7 @@ use App\Livewire\Dash\AccountSettings;
 use App\Livewire\Dash\AdminSettings;
 use App\Livewire\Dash\CreateShipment;
 use App\Livewire\Dash\Dashboard;
+use App\Livewire\Dash\EmailCampaigns;
 use App\Livewire\Dash\ManageShipment;
 use App\Livewire\Main\Contact;
 use App\Livewire\Main\Homepage;
@@ -45,4 +46,5 @@ Route::prefix('dashboard')->middleware(['auth'])->group(function () {
     Route::get('/create-shipment', CreateShipment::class)->name('create-shipment');
     Route::get('/account-settings', AccountSettings::class)->name('account-settings');
     Route::get('/settings', AdminSettings::class)->name('admin-settings');
+    Route::get('/email-campaigns', EmailCampaigns::class)->name('email-campaigns');
 });

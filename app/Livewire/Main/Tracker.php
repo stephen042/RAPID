@@ -45,7 +45,9 @@ class Tracker extends Component
         // Fetch shipment data based on the tracking ID
         return Shipment::with([
             'travelHistories' => function ($query) {
-                $query->orderByDesc('date');
+                // Travel histories are stored with a timestamp column. The
+                // view reverses the collection to show the newest update first.
+                $query->orderBy('timestamp');
             }
         ])->where('tracking_id', $tracking_id)->first();
     }
