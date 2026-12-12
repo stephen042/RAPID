@@ -1,12 +1,12 @@
 @extends('mail.layouts.base')
 
-@section('email_title', $campaign->subjectFor($locale))
-@section('preheader', $campaign->subjectFor($locale))
+@section('email_title', $campaign->personalize($campaign->subjectFor($locale), $recipientName ?? null, $recipientEmail ?? null))
+@section('preheader', $campaign->personalize($campaign->subjectFor($locale), $recipientName ?? null, $recipientEmail ?? null))
 
 @php
-    $heading = $campaign->headingFor($locale);
-    $body = $campaign->bodyFor($locale);
-    $actionText = $campaign->actionTextFor($locale);
+    $heading = $campaign->personalize($campaign->headingFor($locale), $recipientName ?? null, $recipientEmail ?? null);
+    $body = $campaign->personalize($campaign->bodyFor($locale), $recipientName ?? null, $recipientEmail ?? null);
+    $actionText = $campaign->personalize($campaign->actionTextFor($locale), $recipientName ?? null, $recipientEmail ?? null);
 @endphp
 
 @section('content')

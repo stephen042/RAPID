@@ -46,7 +46,7 @@ class EmailLanguage
         }
 
         $user = User::query()
-            ->where('email_address', $email)
+            ->whereRaw('LOWER(TRIM(email_address)) = ?', [mb_strtolower(trim($email))])
             ->first();
 
         return $this->resolve($user);

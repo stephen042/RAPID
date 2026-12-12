@@ -16,6 +16,7 @@ return [
 
     'campaigns' => [
         'untitled' => 'Unbenannte Kampagne',
+        'customer' => 'Kunde',
     ],
 
     'footer' => [

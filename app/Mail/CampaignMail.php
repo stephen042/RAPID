@@ -19,7 +19,8 @@ class CampaignMail extends Mailable
     public function __construct(
         public EmailCampaign $campaign,
         string $locale,
-        public ?string $recipientEmail = null
+        public ?string $recipientEmail = null,
+        public ?string $recipientName = null
     ) {
         $this->locale($locale);
     }
@@ -30,7 +31,11 @@ class CampaignMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: $this->campaign->subjectFor($this->locale),
+            subject: $this->campaign->personalize(
+                $this->campaign->subjectFor($this->locale),
+                $this->recipientName,
+                $this->recipientEmail
+            ),
         );
     }
 
@@ -44,6 +49,8 @@ class CampaignMail extends Mailable
             with: [
                 'campaign' => $this->campaign,
                 'locale' => $this->locale,
+                'recipientEmail' => $this->recipientEmail,
+                'recipientName' => $this->recipientName,
             ],
         );
     }

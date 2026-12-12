@@ -113,6 +113,29 @@ class EmailCampaign extends Model
     }
 
     /**
+     * Replace recipient placeholders in campaign copy.
+     *
+     * Supported placeholders: {name}, {{name}}, {email}, {{email}}.
+     */
+    public function personalize(?string $value, ?string $name = null, ?string $email = null): string
+    {
+        $value = (string) $value;
+        $name = trim((string) $name);
+        $email = trim((string) $email);
+
+        if ($name === '') {
+            $name = __('mail.campaigns.customer');
+        }
+
+        return strtr($value, [
+            '{{name}}' => $name,
+            '{name}' => $name,
+            '{{email}}' => $email,
+            '{email}' => $email,
+        ]);
+    }
+
+    /**
      * Resolve the campaign language for a recipient email address.
      */
     public function localeFor(string $email): string

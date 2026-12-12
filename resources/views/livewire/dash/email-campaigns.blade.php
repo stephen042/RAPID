@@ -92,8 +92,8 @@
                                         <div>
                                             <span class="d-block fw-semibold">All {{ $allRecipientCount }} eligible customers selected</span>
                                             <span class="d-block small text-body-secondary">
-                                                Every registered customer account will receive this campaign, not only
-                                                the customers in the current search. Manager accounts are always excluded.
+                                                Every unique valid recipient email in the shipments table will
+                                                receive this campaign, not only the recipients in the current search.
                                             </span>
                                         </div>
                                     </div>
@@ -115,13 +115,13 @@
                                         <div class="border border-dashed rounded-4 mt-2 overflow-auto"
                                             style="max-height: 280px;">
                                             @forelse ($customers as $customer)
-                                                @php $isSelected = in_array($customer['id'], $selected_recipients, true); @endphp
+                                                @php $isSelected = in_array($customer['email'], $selected_recipients, true); @endphp
                                                 <button type="button"
                                                     class="btn btn-link text-decoration-none text-start w-100 px-3 py-2 border-bottom rounded-0 d-flex align-items-center gap-2 {{ $isSelected ? 'bg-light' : '' }}"
-                                                    wire:key="customer-search-{{ $customer['id'] }}"
+                                                    wire:key="customer-search-{{ md5($customer['email']) }}"
                                                     @if ($isSelected) disabled
                                                     @else
-                                                        wire:click="addRecipient({{ $customer['id'] }})" @endif>
+                                                        wire:click="addRecipient(@js($customer['email']))" @endif>
                                                     <span
                                                         class="avatar avatar-xs bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"
                                                         style="width: 34px; height: 34px;">
@@ -161,14 +161,14 @@
                                     @forelse ($selectedCustomers as $customer)
                                         <span
                                             class="badge bg-light text-body border rounded-pill d-inline-flex align-items-center gap-2 py-2 px-3"
-                                            wire:key="selected-customer-{{ $customer['id'] }}">
+                                            wire:key="selected-customer-{{ md5($customer['email']) }}">
                                             <span class="text-start">
                                                 <span class="d-block fw-semibold">{{ $customer['name'] }}</span>
                                                 <span class="d-block small text-body-secondary">{{ $customer['email'] }}</span>
                                             </span>
                                             <button type="button"
                                                 class="btn btn-sm btn-link text-danger p-0 ms-1 flex-shrink-0"
-                                                wire:click="removeRecipient({{ $customer['id'] }})"
+                                                wire:click="removeRecipient(@js($customer['email']))"
                                                 title="Remove {{ $customer['email'] }}"
                                                 aria-label="Remove {{ $customer['email'] }}">
                                                 <i class="bx bx-x fs-5"></i>
@@ -195,6 +195,11 @@
                         <!-- Content -->
                         <div class="mb-4">
                             <h6 class="text-uppercase small text-body-secondary mb-3">2. Message</h6>
+
+                            <p class="small text-body-secondary mb-3">
+                                Use <code>{name}</code> in the subject, heading, message, or button label to insert the
+                                shipment recipient's name. Use <code>{email}</code> to insert their email address.
+                            </p>
 
                             <label class="form-label text-uppercase small">Email language</label>
                             <div class="row g-2 mb-4">

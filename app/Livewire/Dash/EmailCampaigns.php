@@ -7,10 +7,10 @@ use App\Mail\CampaignMail;
 use App\Models\EmailCampaign;
 use App\Models\EmailCampaignRecipient;
 use App\Models\Shipment;
-use App\Models\User;
 use App\Support\EmailLanguage;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Throwable;
@@ -27,6 +27,12 @@ class EmailCampaigns extends Component
      */
     private const SEARCH_LIMIT = 10;
 
+    /**
+     * Maximum number of unique email groups scanned before the final page of
+     * search results is built.
+     */
+    private const SEARCH_SCAN_LIMIT = 50;
+
     #[Layout('layouts.dash')]
     #[Title('Email Campaigns')]
 
@@ -38,7 +44,7 @@ class EmailCampaigns extends Component
 
     public string $recipient_scope = 'selected';
 
-    /** @var array<int, int> */
+    /** @var array<int, string> Normalized recipient email addresses. */
     public array $selected_recipients = [];
 
     public string $recipient_search = '';
@@ -108,6 +114,7 @@ class EmailCampaigns extends Component
         $this->language_mode = $campaign->language_mode ?: 'recipient';
         $this->recipient_scope = $campaign->recipient_scope ?: 'selected';
         $this->selected_recipients = $campaign->selected_recipient_ids ?: [];
+        $this->selected_recipients = $this->selectedRecipientEmails();
         $this->subject_de = $campaign->subject_de;
         $this->subject_en = $campaign->subject_en;
         $this->heading_de = $campaign->heading_de;
@@ -140,51 +147,60 @@ class EmailCampaigns extends Component
     }
 
     /**
-     * Add one searched customer to the selection without losing previous
-     * selections. Duplicate ids are ignored.
+     * Add one searched shipment recipient to the selection without losing
+     * previous selections. Emails are normalized and de-duplicated.
      */
-    public function addRecipient(int $userId): void
+    public function addRecipient(string $email): void
     {
         $this->authorizeManager();
 
-        $user = User::query()
-            ->where('account_role', 'CLIENT')
-            ->find($userId);
+        $email = $this->normalizeEmail($email);
 
-        if (! $user) {
-            $this->addError('recipients', 'That customer is no longer available.');
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->addError('recipients', 'That email address is not valid.');
 
             return;
         }
 
-        // Adding an individual customer always switches back to a hand-picked
-        // selection; "all customers" is a separate mode.
+        $exists = Shipment::query()
+            ->whereRaw('LOWER(TRIM(recipient_email)) = ?', [$email])
+            ->exists();
+
+        if (! $exists) {
+            $this->addError('recipients', 'That shipment recipient is no longer available.');
+
+            return;
+        }
+
+        // Adding an individual recipient always switches back to a hand-picked
+        // selection; "all recipients" is a separate mode.
         if ($this->recipient_scope === 'all') {
             $this->recipient_scope = 'selected';
             $this->selected_recipients = [];
         }
 
-        $ids = $this->selectedRecipientIds();
-        $id = (int) $user->id;
+        $emails = $this->selectedRecipientEmails();
 
-        if (! in_array($id, $ids, true)) {
-            $ids[] = $id;
+        if (! in_array($email, $emails, true)) {
+            $emails[] = $email;
         }
 
-        $this->selected_recipients = array_values($ids);
+        $this->selected_recipients = array_values(array_unique($emails));
         $this->resetValidation('recipients');
     }
 
     /**
-     * Remove one selected customer from the chips.
+     * Remove one selected recipient from the chips.
      */
-    public function removeRecipient(int $userId): void
+    public function removeRecipient(string $email): void
     {
         $this->authorizeManager();
 
+        $email = $this->normalizeEmail($email);
+
         $this->selected_recipients = array_values(array_filter(
-            $this->selectedRecipientIds(),
-            fn (int $id) => $id !== $userId
+            $this->selectedRecipientEmails(),
+            fn (string $selected) => $selected !== $email
         ));
 
         $this->resetValidation('recipients');
@@ -206,12 +222,7 @@ class EmailCampaigns extends Component
             'language_mode' => ['required', Rule::in(['recipient', 'de', 'en'])],
             'recipient_scope' => ['required', Rule::in(['selected', 'all'])],
             'selected_recipients' => ['array'],
-            'selected_recipients.*' => [
-                'integer',
-                Rule::exists('users', 'id')->where(
-                    fn ($query) => $query->where('account_role', 'CLIENT')->whereNull('deleted_at')
-                ),
-            ],
+            'selected_recipients.*' => ['string', 'email', 'max:255'],
         ]);
 
         $campaign = $this->persistCampaign(EmailCampaign::STATUS_DRAFT);
@@ -236,7 +247,8 @@ class EmailCampaigns extends Component
         $this->previewHtml = (new CampaignMail(
             $campaign,
             $locale,
-            Auth::user()->email_address
+            Auth::user()->email_address,
+            Auth::user()->display_name
         ))->render();
 
         $this->showPreview = true;
@@ -313,7 +325,8 @@ class EmailCampaigns extends Component
 
                     $rows[] = [
                         'email_campaign_id' => $campaign->id,
-                        'user_id' => $record['user_id'],
+                        // Shipment recipients are not required to have a user account.
+                        'user_id' => null,
                         'email' => $record['email'],
                         'locale' => $locale,
                         'status' => EmailCampaignRecipient::STATUS_PENDING,
@@ -434,22 +447,23 @@ class EmailCampaigns extends Component
 
         $search = trim($this->recipient_search);
 
-        // Results are only queried while the admin is searching, and only a
-        // small page is returned. Selected customers are loaded separately so
-        // changing the search never drops an earlier selection.
+        // Search results come from the shipments table and are de-duplicated
+        // by normalized recipient email before reaching the browser.
         $customers = $this->recipient_scope === 'selected' && $search !== ''
-            ? $this->customersQuery()->get(['id', 'email_address', 'email_language'])
-            : collect();
+            ? $this->searchRecipients()
+            : [];
 
-        $selectedUsers = $this->selectedCustomers();
-        $names = $this->customerNames($customers->merge($selectedUsers));
+        $selectedCustomers = $this->selectedRecipients();
+        $allRecipientCount = $this->allRecipientCount();
 
         return view('livewire.dash.email-campaigns', [
             'campaigns' => $campaigns,
-            'customers' => $this->customerRows($customers, $names),
-            'selectedCustomers' => $this->customerRows($selectedUsers, $names),
-            'selectedCount' => $this->selectedCount(),
-            'allRecipientCount' => $this->allRecipientCount(),
+            'customers' => $customers,
+            'selectedCustomers' => $selectedCustomers,
+            'selectedCount' => $this->recipient_scope === 'all'
+                ? $allRecipientCount
+                : count($selectedCustomers),
+            'allRecipientCount' => $allRecipientCount,
             'searchActive' => $search !== '',
             'searchLimit' => self::SEARCH_LIMIT,
         ]);
@@ -482,12 +496,7 @@ class EmailCampaigns extends Component
             'language_mode' => ['required', Rule::in(['recipient', 'de', 'en'])],
             'recipient_scope' => ['required', Rule::in(['selected', 'all'])],
             'selected_recipients' => ['array'],
-            'selected_recipients.*' => [
-                'integer',
-                Rule::exists('users', 'id')->where(
-                    fn ($query) => $query->where('account_role', 'CLIENT')->whereNull('deleted_at')
-                ),
-            ],
+            'selected_recipients.*' => ['string', 'email', 'max:255'],
             'action_url' => ['nullable', 'url', 'max:2048'],
         ];
 
@@ -541,7 +550,7 @@ class EmailCampaigns extends Component
             'language_mode' => $this->language_mode,
             'recipient_scope' => $this->recipient_scope,
             'selected_recipient_ids' => $this->recipient_scope === 'selected'
-                ? $this->selectedRecipientIds()
+                ? $this->selectedRecipientEmails()
                 : null,
             'subject_de' => $this->nullable($this->subject_de),
             'subject_en' => $this->nullable($this->subject_en),
@@ -556,187 +565,210 @@ class EmailCampaigns extends Component
     }
 
     /**
-     * Selected customer ids, cleaned and de-duplicated.
+     * Selected recipient emails, normalized and de-duplicated.
      *
-     * @return array<int, int>
+     * @return array<int, string>
      */
-    protected function selectedRecipientIds(): array
+    protected function selectedRecipientEmails(): array
     {
         return collect($this->selected_recipients)
-            ->map(fn ($id) => (int) $id)
-            ->filter(fn ($id) => $id > 0)
+            ->map(fn ($email) => $this->normalizeEmail((string) $email))
+            ->filter(fn (string $email) => filter_var($email, FILTER_VALIDATE_EMAIL) !== false)
             ->unique()
             ->values()
             ->all();
     }
 
     /**
-     * Resolve the customers that would receive the campaign.
+     * Resolve the shipment recipients that would receive the campaign.
      *
-     * @return array<int, array{user_id: int, email: string}>
+     * @return array<int, array{email: string, name: string}>
      */
     protected function recipientRecords(): array
     {
-        $query = User::query()->where('account_role', 'CLIENT');
-
-        if ($this->recipient_scope === 'selected') {
-            $ids = $this->selectedRecipientIds();
-
-            if (count($ids) === 0) {
-                return [];
-            }
-
-            $query->whereIn('id', $ids);
-        }
-
-        $records = [];
-
-        foreach ($query->orderBy('id')->get(['id', 'email_address']) as $user) {
-            $email = trim((string) $user->email_address);
-
-            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                continue;
-            }
-
-            $key = mb_strtolower($email);
-
-            if (isset($records[$key])) {
-                continue;
-            }
-
-            $records[$key] = [
-                'user_id' => (int) $user->id,
-                'email' => $email,
-            ];
-        }
-
-        return array_values($records);
-    }
-
-    protected function selectedCount(): int
-    {
         if ($this->recipient_scope === 'all') {
-            return $this->allRecipientCount();
+            return $this->allRecipientRecords();
         }
 
-        $ids = $this->selectedRecipientIds();
-
-        if (count($ids) === 0) {
-            return 0;
-        }
-
-        return User::query()
-            ->where('account_role', 'CLIENT')
-            ->whereIn('id', $ids)
-            ->count();
+        return $this->recipientDetailsFor($this->selectedRecipientEmails());
     }
 
     protected function allRecipientCount(): int
     {
-        return User::query()
-            ->where('account_role', 'CLIENT')
-            ->whereNotNull('email_address')
-            ->where('email_address', '<>', '')
-            ->count();
+        $row = Shipment::query()
+            ->whereNotNull('recipient_email')
+            ->whereRaw("TRIM(recipient_email) <> ''")
+            ->where('recipient_email', 'like', '%_@_%._%')
+            ->where('recipient_email', 'not like', '% %')
+            ->where('recipient_email', 'not like', '%@%@%')
+            ->selectRaw('COUNT(DISTINCT LOWER(TRIM(recipient_email))) as aggregate')
+            ->first();
+
+        return (int) ($row->aggregate ?? 0);
     }
 
     /**
-     * Customers selected by hand, kept in the order they were added.
+     * Selected shipment recipients for the chips, in selection order.
+     *
+     * @return array<int, array{email: string, name: string}>
      */
-    protected function selectedCustomers()
+    protected function selectedRecipients(): array
     {
-        $ids = $this->selectedRecipientIds();
-
-        if (count($ids) === 0) {
-            return collect();
-        }
-
-        $users = User::query()
-            ->where('account_role', 'CLIENT')
-            ->whereIn('id', $ids)
-            ->get(['id', 'email_address', 'email_language'])
-            ->keyBy('id');
-
-        return collect($ids)
-            ->map(fn (int $id) => $users->get($id))
-            ->filter()
-            ->values();
+        return $this->recipientDetailsFor($this->selectedRecipientEmails());
     }
 
     /**
-     * Server-side customer search. A small page is returned to the browser,
-     * so the admin can search a very large customer base safely.
+     * Server-side search directly against shipment recipients. Results are
+     * grouped by normalized email so a customer with several shipments only
+     * appears once. Only a small page is returned to the browser.
+     *
+     * @return array<int, array{email: string, name: string}>
      */
-    protected function customersQuery()
+    protected function searchRecipients(): array
     {
         $term = trim($this->recipient_search);
 
-        return User::query()
-            ->where('account_role', 'CLIENT')
-            ->when($term !== '', function ($query) use ($term) {
-                $like = '%' . $term . '%';
-
-                $query->where(function ($query) use ($like) {
-                    $query->where('email_address', 'like', $like)
-                        ->orWhereIn('email_address', Shipment::query()
-                            ->select('recipient_email')
-                            ->whereNotNull('recipient_email')
-                            ->where('recipient_name', 'like', $like));
-                });
-            })
-            ->orderBy('email_address')
-            ->limit(self::SEARCH_LIMIT);
-    }
-
-    /**
-     * Load names recorded on shipments in one query, keyed by lower-case email.
-     *
-     * @return array<string, string>
-     */
-    protected function customerNames($users): array
-    {
-        $emails = collect($users)
-            ->pluck('email_address')
-            ->filter()
-            ->unique()
-            ->values();
-
-        if ($emails->isEmpty()) {
+        if ($term === '') {
             return [];
         }
 
-        return Shipment::query()
-            ->whereIn('recipient_email', $emails->all())
-            ->whereNotNull('recipient_name')
+        $like = '%' . $term . '%';
+
+        $emails = Shipment::query()
+            ->selectRaw('LOWER(TRIM(recipient_email)) as normalized_email')
+            ->selectRaw('MAX(id) as latest_id')
+            ->whereNotNull('recipient_email')
+            ->whereRaw("TRIM(recipient_email) <> ''")
+            ->where(function ($query) use ($like) {
+                $query->where('recipient_email', 'like', $like)
+                    ->orWhere('recipient_name', 'like', $like);
+            })
+            ->groupByRaw('LOWER(TRIM(recipient_email))')
+            ->orderByDesc('latest_id')
+            ->limit(self::SEARCH_SCAN_LIMIT)
+            ->pluck('normalized_email');
+
+        $valid = $emails
+            ->map(fn ($email) => $this->normalizeEmail((string) $email))
+            ->filter(fn (string $email) => filter_var($email, FILTER_VALIDATE_EMAIL) !== false)
+            ->unique()
+            ->take(self::SEARCH_LIMIT)
+            ->values()
+            ->all();
+
+        return $this->recipientDetailsFor($valid);
+    }
+
+    /**
+     * Resolve unique shipment recipients for the given email addresses.
+     *
+     * The latest shipment for each normalized email supplies the display name.
+     *
+     * @param array<int, string> $emails
+     * @return array<int, array{email: string, name: string}>
+     */
+    protected function recipientDetailsFor(array $emails): array
+    {
+        $keys = collect($emails)
+            ->map(fn ($email) => $this->normalizeEmail((string) $email))
+            ->filter(fn (string $email) => filter_var($email, FILTER_VALIDATE_EMAIL) !== false)
+            ->unique()
+            ->values()
+            ->all();
+
+        if (count($keys) === 0) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($keys), '?'));
+
+        $shipments = Shipment::query()
+            ->whereRaw("LOWER(TRIM(recipient_email)) IN ($placeholders)", $keys)
             ->orderByDesc('id')
-            ->get(['recipient_email', 'recipient_name'])
-            ->unique(fn ($shipment) => mb_strtolower((string) $shipment->recipient_email))
-            ->mapWithKeys(fn ($shipment) => [
-                mb_strtolower((string) $shipment->recipient_email) => $shipment->recipient_name,
-            ])
+            ->get(['recipient_email', 'recipient_name']);
+
+        $details = [];
+
+        foreach ($shipments as $shipment) {
+            $email = $this->normalizeEmail($shipment->recipient_email);
+
+            if (isset($details[$email])) {
+                continue;
+            }
+
+            $details[$email] = [
+                'email' => $email,
+                'name' => $this->recipientName($shipment->recipient_name, $email),
+            ];
+        }
+
+        return collect($keys)
+            ->map(fn (string $email) => $details[$email] ?? null)
+            ->filter()
+            ->values()
             ->all();
     }
 
     /**
-     * Shape customers for the selector chips and search results.
+     * All unique valid shipment recipients, used by the "select all" scope.
      *
-     * @return array<int, array{id: int, email: string, name: string, language: ?string}>
+     * @return array<int, array{email: string, name: string}>
      */
-    protected function customerRows($users, array $names): array
+    protected function allRecipientRecords(): array
     {
-        return collect($users)
-            ->map(function ($user) use ($names) {
-                $email = (string) $user->email_address;
+        $records = [];
 
-                return [
-                    'id' => (int) $user->id,
-                    'email' => $email,
-                    'name' => $names[mb_strtolower($email)] ?? $user->display_name,
-                    'language' => $user->email_language,
-                ];
-            })
-            ->values()
-            ->all();
+        $rows = Shipment::query()
+            ->selectRaw('LOWER(TRIM(recipient_email)) as normalized_email')
+            ->selectRaw('MAX(recipient_name) as recipient_name')
+            ->whereNotNull('recipient_email')
+            ->whereRaw("TRIM(recipient_email) <> ''")
+            ->where('recipient_email', 'like', '%_@_%._%')
+            ->where('recipient_email', 'not like', '% %')
+            ->where('recipient_email', 'not like', '%@%@%')
+            ->groupByRaw('LOWER(TRIM(recipient_email))')
+            ->orderBy('normalized_email')
+            ->cursor();
+
+        foreach ($rows as $row) {
+            $email = $this->normalizeEmail($row->normalized_email);
+
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                continue;
+            }
+
+            $records[] = [
+                'email' => $email,
+                'name' => $this->recipientName($row->recipient_name, $email),
+            ];
+        }
+
+        return $records;
+    }
+
+    /**
+     * Normalize an email address for de-duplication.
+     */
+    protected function normalizeEmail(?string $email): string
+    {
+        return mb_strtolower(trim((string) $email));
+    }
+
+    /**
+     * Use the shipment recipient name, or derive a readable fallback.
+     */
+    protected function recipientName(?string $name, string $email): string
+    {
+        $name = is_string($name) ? trim($name) : '';
+
+        if ($name !== '') {
+            return $name;
+        }
+
+        $localPart = Str::before($email, '@');
+        $derived = trim(str_replace(['.', '_', '-'], ' ', $localPart));
+
+        return $derived !== '' ? Str::headline($derived) : $email;
     }
 
     protected function hasActionText(): bool

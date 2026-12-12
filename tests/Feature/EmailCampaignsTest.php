@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -34,19 +35,27 @@ class EmailCampaignsTest extends TestCase
             ->assertOk();
     }
 
-    public function test_admin_can_queue_a_campaign_for_selected_customers(): void
+    public function test_admin_can_queue_a_campaign_for_selected_shipment_recipients(): void
     {
         Queue::fake();
 
         $manager = $this->customer('manager@example.com', 'MANAGER');
-        $german = $this->customer('german@example.com', 'CLIENT', 'de');
-        $english = $this->customer('english@example.com', 'CLIENT', 'en');
-        $this->customer('unselected@example.com', 'CLIENT', 'de');
+        $this->customer('german@example.com', 'CLIENT', 'de');
+        $this->customer('english@example.com', 'CLIENT', 'en');
+
+        $this->shipmentFor('german@example.com', 'German Customer');
+        $this->shipmentFor('GERMAN@example.com', 'German Customer Duplicate');
+        $this->shipmentFor('english@example.com', 'English Customer');
+        $this->shipmentFor('unselected@example.com', 'Unselected Customer');
 
         Livewire::actingAs($manager)
             ->test(EmailCampaigns::class)
             ->set('recipient_scope', 'selected')
-            ->set('selected_recipients', [$german->id, $english->id])
+            ->set('selected_recipients', [
+                'german@example.com',
+                'GERMAN@example.com',
+                'english@example.com',
+            ])
             ->set('language_mode', 'recipient')
             ->set('subject_de', 'Deutscher Betreff')
             ->set('subject_en', 'English subject')
@@ -69,16 +78,17 @@ class EmailCampaignsTest extends TestCase
         $this->assertDatabaseHas('email_campaign_recipients', [
             'email_campaign_id' => $campaign->id,
             'email' => 'german@example.com',
+            'user_id' => null,
             'locale' => 'de',
             'status' => EmailCampaignRecipient::STATUS_PENDING,
         ]);
         $this->assertDatabaseHas('email_campaign_recipients', [
             'email_campaign_id' => $campaign->id,
             'email' => 'english@example.com',
+            'user_id' => null,
             'locale' => 'en',
             'status' => EmailCampaignRecipient::STATUS_PENDING,
         ]);
-
         $this->assertDatabaseMissing('email_campaign_recipients', [
             'email_campaign_id' => $campaign->id,
             'email' => 'unselected@example.com',
@@ -89,13 +99,20 @@ class EmailCampaignsTest extends TestCase
         });
     }
 
-    public function test_all_registered_customers_excludes_managers(): void
+    public function test_all_customers_use_unique_valid_shipment_emails_only(): void
     {
         Queue::fake();
 
         $manager = $this->customer('manager@example.com', 'MANAGER');
-        $this->customer('one@example.com', 'CLIENT', 'de');
-        $this->customer('two@example.com', 'CLIENT', 'en');
+
+        // Registered users are not the source of truth and must not be included.
+        $this->customer('registered-only@example.com', 'CLIENT', 'de');
+
+        $this->shipmentFor('one@example.com', 'One');
+        $this->shipmentFor('ONE@example.com', 'One Duplicate');
+        $this->shipmentFor('two@example.com', 'Two');
+        $this->shipmentFor('', 'Empty Email');
+        $this->shipmentFor('not-an-email', 'Invalid Email');
 
         Livewire::actingAs($manager)
             ->test(EmailCampaigns::class)
@@ -106,13 +123,27 @@ class EmailCampaignsTest extends TestCase
             ->set('body_de', 'Inhalt')
             ->call('prepareSend')
             ->assertSet('confirmRecipientCount', 2)
-            ->call('confirmSend');
+            ->call('confirmSend')
+            ->assertHasNoErrors();
 
         $campaign = EmailCampaign::firstOrFail();
 
         $this->assertSame(2, $campaign->recipient_count);
+        $this->assertDatabaseCount('email_campaign_recipients', 2);
+        $this->assertDatabaseHas('email_campaign_recipients', [
+            'email' => 'one@example.com',
+        ]);
+        $this->assertDatabaseHas('email_campaign_recipients', [
+            'email' => 'two@example.com',
+        ]);
         $this->assertDatabaseMissing('email_campaign_recipients', [
-            'email' => 'manager@example.com',
+            'email' => 'registered-only@example.com',
+        ]);
+        $this->assertDatabaseMissing('email_campaign_recipients', [
+            'email' => 'not-an-email',
+        ]);
+        $this->assertDatabaseMissing('email_campaign_recipients', [
+            'email' => '',
         ]);
     }
 
@@ -121,11 +152,11 @@ class EmailCampaignsTest extends TestCase
         Mail::fake();
 
         $campaign = $this->campaignWithContent('recipient');
-        $german = $this->customer('german@example.com', 'CLIENT', 'de');
-        $english = $this->customer('english@example.com', 'CLIENT', 'en');
+        $this->customer('german@example.com', 'CLIENT', 'de');
+        $this->customer('english@example.com', 'CLIENT', 'en');
 
-        $germanRecipient = $this->recipient($campaign, $german, 'de');
-        $englishRecipient = $this->recipient($campaign, $english, 'en');
+        $germanRecipient = $this->recipient($campaign, 'german@example.com', 'de');
+        $englishRecipient = $this->recipient($campaign, 'english@example.com', 'en');
 
         (new SendCampaignEmail($germanRecipient->id))->handle();
         (new SendCampaignEmail($englishRecipient->id))->handle();
@@ -155,8 +186,8 @@ class EmailCampaignsTest extends TestCase
         Mail::fake();
 
         $campaign = $this->campaignWithContent('en');
-        $german = $this->customer('german@example.com', 'CLIENT', 'de');
-        $recipient = $this->recipient($campaign, $german, 'de');
+        $this->customer('german@example.com', 'CLIENT', 'de');
+        $recipient = $this->recipient($campaign, 'german@example.com', 'de');
 
         (new SendCampaignEmail($recipient->id))->handle();
 
@@ -305,12 +336,13 @@ class EmailCampaignsTest extends TestCase
         $this->assertSame('English subject', (new CampaignMail($campaign, 'en'))->envelope()->subject);
     }
 
-    public function test_customer_search_finds_matching_name_and_email(): void
+    public function test_customer_search_uses_shipment_name_and_email(): void
     {
         $manager = $this->customer('manager@example.com', 'MANAGER');
-        $john = $this->customer('john.smith@example.com', 'CLIENT', 'en');
-        $this->customer('mary@example.com', 'CLIENT', 'de');
-        $this->shipmentFor($john, 'John Smith');
+
+        $this->shipmentFor('john.smith@example.com', 'John Smith');
+        $this->shipmentFor('JOHN.SMITH@example.com', 'John Smith Duplicate');
+        $this->shipmentFor('mary@example.com', 'Mary Jones');
 
         Livewire::actingAs($manager)
             ->test(EmailCampaigns::class)
@@ -319,42 +351,48 @@ class EmailCampaignsTest extends TestCase
             ->set('recipient_search', 'John')
             ->assertSee('John Smith')
             ->assertSee('john.smith@example.com')
-            ->assertDontSee('mary@example.com');
+            ->assertDontSee('mary@example.com')
+            ->set('recipient_search', 'Mary')
+            ->assertSee('Mary Jones')
+            ->assertSee('mary@example.com')
+            ->assertDontSee('john.smith@example.com');
     }
 
-    public function test_selected_customers_survive_searching_and_can_be_removed(): void
+    public function test_selected_recipients_survive_searching_and_can_be_removed(): void
     {
         $manager = $this->customer('manager@example.com', 'MANAGER');
-        $john = $this->customer('john.smith@example.com', 'CLIENT', 'en');
-        $mary = $this->customer('mary.jones@example.com', 'CLIENT', 'de');
-        $this->shipmentFor($john, 'John Smith');
-        $this->shipmentFor($mary, 'Mary Jones');
+        $this->shipmentFor('john.smith@example.com', 'John Smith');
+        $this->shipmentFor('mary.jones@example.com', 'Mary Jones');
 
         Livewire::actingAs($manager)
             ->test(EmailCampaigns::class)
             ->call('startCreating')
             ->set('recipient_scope', 'selected')
             ->set('recipient_search', 'John')
-            ->call('addRecipient', $john->id)
-            ->call('addRecipient', $john->id)
-            ->assertSet('selected_recipients', [$john->id])
+            ->call('addRecipient', 'john.smith@example.com')
+            ->call('addRecipient', 'JOHN.SMITH@EXAMPLE.COM')
+            ->assertSet('selected_recipients', ['john.smith@example.com'])
             ->set('recipient_search', 'Mary')
-            ->call('addRecipient', $mary->id)
-            ->assertSet('selected_recipients', [$john->id, $mary->id])
+            ->call('addRecipient', 'mary.jones@example.com')
+            ->assertSet('selected_recipients', [
+                'john.smith@example.com',
+                'mary.jones@example.com',
+            ])
             ->assertSee('John Smith')
             ->assertSee('mary.jones@example.com')
-            ->call('removeRecipient', $john->id)
-            ->assertSet('selected_recipients', [$mary->id])
+            ->call('removeRecipient', 'john.smith@example.com')
+            ->assertSet('selected_recipients', ['mary.jones@example.com'])
             ->assertDontSee('john.smith@example.com');
     }
 
-    public function test_select_all_customers_selects_customers_outside_the_current_search(): void
+    public function test_select_all_customers_uses_all_unique_shipment_emails(): void
     {
         $manager = $this->customer('manager@example.com', 'MANAGER');
-        $john = $this->customer('john.smith@example.com', 'CLIENT', 'en');
-        $this->customer('mary.jones@example.com', 'CLIENT', 'de');
-        $this->customer('peter.pan@example.com', 'CLIENT', 'de');
-        $this->shipmentFor($john, 'John Smith');
+        $this->shipmentFor('john.smith@example.com', 'John Smith');
+        $this->shipmentFor('JOHN.SMITH@example.com', 'John Smith Duplicate');
+        $this->shipmentFor('mary.jones@example.com', 'Mary Jones');
+        $this->shipmentFor('peter.pan@example.com', 'Peter Pan');
+        $this->shipmentFor('invalid-email', 'Invalid');
 
         Livewire::actingAs($manager)
             ->test(EmailCampaigns::class)
@@ -369,14 +407,14 @@ class EmailCampaignsTest extends TestCase
             ->assertSee('All 3 eligible customers selected');
     }
 
-    public function test_selected_customer_ids_are_validated_on_the_server(): void
+    public function test_invalid_selected_email_is_rejected_by_validation(): void
     {
         $manager = $this->customer('manager@example.com', 'MANAGER');
 
         Livewire::actingAs($manager)
             ->test(EmailCampaigns::class)
             ->set('recipient_scope', 'selected')
-            ->set('selected_recipients', [$manager->id])
+            ->set('selected_recipients', ['not-an-email'])
             ->set('language_mode', 'de')
             ->set('subject_de', 'Betreff')
             ->set('heading_de', 'Überschrift')
@@ -384,6 +422,52 @@ class EmailCampaignsTest extends TestCase
             ->call('prepareSend')
             ->assertHasErrors(['selected_recipients.0'])
             ->assertSet('confirmingSend', false);
+    }
+
+    public function test_selected_email_must_exist_in_shipments(): void
+    {
+        $manager = $this->customer('manager@example.com', 'MANAGER');
+
+        Livewire::actingAs($manager)
+            ->test(EmailCampaigns::class)
+            ->set('recipient_scope', 'selected')
+            ->set('selected_recipients', ['ghost@example.com'])
+            ->set('language_mode', 'de')
+            ->set('subject_de', 'Betreff')
+            ->set('heading_de', 'Überschrift')
+            ->set('body_de', 'Inhalt')
+            ->call('prepareSend')
+            ->assertHasErrors(['recipients'])
+            ->assertSet('confirmingSend', false);
+    }
+
+    public function test_campaign_email_personalizes_the_shipment_recipient_name(): void
+    {
+        Mail::fake();
+
+        $campaign = $this->campaignWithContent('de');
+        $campaign->update([
+            'subject_de' => 'Hallo {name}',
+            'heading_de' => 'Hallo {name}',
+            'body_de' => 'Diese Nachricht ist für {name} ({email}).',
+            'action_text_de' => 'Für {name}',
+        ]);
+
+        $this->shipmentFor('max@example.com', 'Max Mustermann');
+        $recipient = $this->recipient($campaign, 'max@example.com', 'de');
+
+        (new SendCampaignEmail($recipient->id))->handle();
+
+        Mail::assertSent(CampaignMail::class, function (CampaignMail $mail) {
+            $html = $mail->render();
+
+            return $mail->hasTo('max@example.com')
+                && $mail->envelope()->subject === 'Hallo Max Mustermann'
+                && str_contains($html, 'Max Mustermann')
+                && str_contains($html, 'max@example.com')
+                && ! str_contains($html, '{name}')
+                && ! str_contains($html, '{email}');
+        });
     }
 
     protected function customer(string $email, string $role = 'CLIENT', ?string $language = null): User
@@ -417,29 +501,28 @@ class EmailCampaignsTest extends TestCase
 
     protected function recipient(
         EmailCampaign $campaign,
-        User $user,
+        string $email,
         string $locale
     ): EmailCampaignRecipient {
         return EmailCampaignRecipient::create([
             'email_campaign_id' => $campaign->id,
-            'user_id' => $user->id,
-            'email' => $user->email_address,
+            'email' => $email,
             'locale' => $locale,
             'status' => EmailCampaignRecipient::STATUS_PENDING,
         ]);
     }
 
-    protected function shipmentFor(User $user, string $name): Shipment
+    protected function shipmentFor(string $email, string $name): Shipment
     {
         return Shipment::create([
-            'tracking_id' => 'TRK-' . $user->id,
+            'tracking_id' => (string) Str::uuid(),
             'recipient_name' => $name,
-            'recipient_email' => $user->email_address,
+            'recipient_email' => $email,
             'destination' => 'Berlin, Deutschland',
             'shipment_date' => '2026-12-12',
             'due_date' => '2026-12-15',
             'package_weight' => 4.5,
-            'reference_number' => 'REF-' . $user->id,
+            'reference_number' => 'REF-' . Str::random(8),
             'package_qty' => 1,
         ]);
     }

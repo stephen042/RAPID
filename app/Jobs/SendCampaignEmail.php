@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Mail\CampaignMail;
 use App\Models\EmailCampaign;
 use App\Models\EmailCampaignRecipient;
+use App\Models\Shipment;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -72,7 +73,12 @@ class SendCampaignEmail implements ShouldQueue
 
             Mail::to($recipient->email)
                 ->locale($locale)
-                ->send(new CampaignMail($campaign, $locale, $recipient->email));
+                ->send(new CampaignMail(
+                    $campaign,
+                    $locale,
+                    $recipient->email,
+                    $this->recipientNameFor($recipient->email)
+                ));
 
             $recipient->update([
                 'status' => EmailCampaignRecipient::STATUS_SENT,
@@ -85,6 +91,25 @@ class SendCampaignEmail implements ShouldQueue
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Resolve the latest shipment recipient name for personalization.
+     */
+    protected function recipientNameFor(string $email): ?string
+    {
+        $email = mb_strtolower(trim($email));
+
+        if ($email === '') {
+            return null;
+        }
+
+        $shipment = Shipment::query()
+            ->whereRaw('LOWER(TRIM(recipient_email)) = ?', [$email])
+            ->orderByDesc('id')
+            ->first(['recipient_name']);
+
+        return $shipment?->recipient_name;
     }
 
     /**
