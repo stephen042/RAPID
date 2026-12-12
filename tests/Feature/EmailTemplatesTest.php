@@ -18,6 +18,10 @@ class EmailTemplatesTest extends TestCase
         $this->assertStringContainsString('Sendung verfolgen', $html);
         $this->assertStringContainsString('Alle Rechte vorbehalten.', $html);
         $this->assertStringContainsString('AAVX-8717-1540-7146', $html);
+        $this->assertStringContainsString(
+            route('track', ['tracking_code' => 'AAVX-8717-1540-7146']),
+            $html
+        );
         $this->assertStringNotContainsString('Your shipment has been created', $html);
         $this->assertStringNotContainsString('All rights reserved.', $html);
     }
@@ -30,6 +34,10 @@ class EmailTemplatesTest extends TestCase
         $this->assertStringContainsString('Track Your Shipment', $html);
         $this->assertStringContainsString('All rights reserved.', $html);
         $this->assertStringContainsString('AAVX-8717-1540-7146', $html);
+        $this->assertStringContainsString(
+            route('track', ['tracking_code' => 'AAVX-8717-1540-7146']),
+            $html
+        );
         $this->assertStringNotContainsString('Ihre Sendung wurde erfolgreich erstellt', $html);
         $this->assertStringNotContainsString('Alle Rechte vorbehalten.', $html);
     }
@@ -51,7 +59,7 @@ class EmailTemplatesTest extends TestCase
         $this->assertMatchesRegularExpression('#https://[^"]+/images/logo-icon\.png#', $html);
         $this->assertStringContainsString('width="600"', $html);
         $this->assertStringContainsString('max-width: 620px', $html);
-        $this->assertStringContainsString('tracking_id=AAVX-8717-1540-7146', $html);
+        $this->assertStringContainsString('tracking_code=AAVX-8717-1540-7146', $html);
     }
 
     protected function shipment(): Shipment

@@ -44,7 +44,7 @@ class ShipmentEmailFlowTest extends TestCase
             return $mail->shipment->is($shipment)
                 && $mail->hasTo('max@example.com')
                 && str_contains($mail->render(), $shipment->tracking_id)
-                && str_contains($mail->render(), route('tracker', ['tracking_id' => $shipment->tracking_id]));
+                && str_contains($mail->render(), route('track', ['tracking_code' => $shipment->tracking_id]));
         });
     }
 
@@ -89,7 +89,7 @@ class ShipmentEmailFlowTest extends TestCase
                 && $mail->travelHistory->is($history)
                 && $mail->hasTo('max@example.com')
                 && str_contains($mail->render(), $shipment->tracking_id)
-                && str_contains($mail->render(), route('tracker', ['tracking_id' => $shipment->tracking_id]));
+                && str_contains($mail->render(), route('track', ['tracking_code' => $shipment->tracking_id]));
         });
     }
 

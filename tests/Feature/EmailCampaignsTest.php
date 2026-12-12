@@ -8,6 +8,7 @@ use App\Livewire\Dash\EmailCampaigns;
 use App\Mail\CampaignMail;
 use App\Models\EmailCampaign;
 use App\Models\EmailCampaignRecipient;
+use App\Models\Shipment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -40,6 +41,7 @@ class EmailCampaignsTest extends TestCase
         $manager = $this->customer('manager@example.com', 'MANAGER');
         $german = $this->customer('german@example.com', 'CLIENT', 'de');
         $english = $this->customer('english@example.com', 'CLIENT', 'en');
+        $this->customer('unselected@example.com', 'CLIENT', 'de');
 
         Livewire::actingAs($manager)
             ->test(EmailCampaigns::class)
@@ -75,6 +77,11 @@ class EmailCampaignsTest extends TestCase
             'email' => 'english@example.com',
             'locale' => 'en',
             'status' => EmailCampaignRecipient::STATUS_PENDING,
+        ]);
+
+        $this->assertDatabaseMissing('email_campaign_recipients', [
+            'email_campaign_id' => $campaign->id,
+            'email' => 'unselected@example.com',
         ]);
 
         Queue::assertPushed(DispatchCampaignEmails::class, function ($job) use ($campaign) {
@@ -298,6 +305,87 @@ class EmailCampaignsTest extends TestCase
         $this->assertSame('English subject', (new CampaignMail($campaign, 'en'))->envelope()->subject);
     }
 
+    public function test_customer_search_finds_matching_name_and_email(): void
+    {
+        $manager = $this->customer('manager@example.com', 'MANAGER');
+        $john = $this->customer('john.smith@example.com', 'CLIENT', 'en');
+        $this->customer('mary@example.com', 'CLIENT', 'de');
+        $this->shipmentFor($john, 'John Smith');
+
+        Livewire::actingAs($manager)
+            ->test(EmailCampaigns::class)
+            ->call('startCreating')
+            ->set('recipient_scope', 'selected')
+            ->set('recipient_search', 'John')
+            ->assertSee('John Smith')
+            ->assertSee('john.smith@example.com')
+            ->assertDontSee('mary@example.com');
+    }
+
+    public function test_selected_customers_survive_searching_and_can_be_removed(): void
+    {
+        $manager = $this->customer('manager@example.com', 'MANAGER');
+        $john = $this->customer('john.smith@example.com', 'CLIENT', 'en');
+        $mary = $this->customer('mary.jones@example.com', 'CLIENT', 'de');
+        $this->shipmentFor($john, 'John Smith');
+        $this->shipmentFor($mary, 'Mary Jones');
+
+        Livewire::actingAs($manager)
+            ->test(EmailCampaigns::class)
+            ->call('startCreating')
+            ->set('recipient_scope', 'selected')
+            ->set('recipient_search', 'John')
+            ->call('addRecipient', $john->id)
+            ->call('addRecipient', $john->id)
+            ->assertSet('selected_recipients', [$john->id])
+            ->set('recipient_search', 'Mary')
+            ->call('addRecipient', $mary->id)
+            ->assertSet('selected_recipients', [$john->id, $mary->id])
+            ->assertSee('John Smith')
+            ->assertSee('mary.jones@example.com')
+            ->call('removeRecipient', $john->id)
+            ->assertSet('selected_recipients', [$mary->id])
+            ->assertDontSee('john.smith@example.com');
+    }
+
+    public function test_select_all_customers_selects_customers_outside_the_current_search(): void
+    {
+        $manager = $this->customer('manager@example.com', 'MANAGER');
+        $john = $this->customer('john.smith@example.com', 'CLIENT', 'en');
+        $this->customer('mary.jones@example.com', 'CLIENT', 'de');
+        $this->customer('peter.pan@example.com', 'CLIENT', 'de');
+        $this->shipmentFor($john, 'John Smith');
+
+        Livewire::actingAs($manager)
+            ->test(EmailCampaigns::class)
+            ->call('startCreating')
+            ->set('recipient_scope', 'selected')
+            ->set('recipient_search', 'John')
+            ->assertSee('john.smith@example.com')
+            ->assertDontSee('mary.jones@example.com')
+            ->call('selectAllCustomers')
+            ->assertSet('recipient_scope', 'all')
+            ->assertSet('selected_recipients', [])
+            ->assertSee('All 3 eligible customers selected');
+    }
+
+    public function test_selected_customer_ids_are_validated_on_the_server(): void
+    {
+        $manager = $this->customer('manager@example.com', 'MANAGER');
+
+        Livewire::actingAs($manager)
+            ->test(EmailCampaigns::class)
+            ->set('recipient_scope', 'selected')
+            ->set('selected_recipients', [$manager->id])
+            ->set('language_mode', 'de')
+            ->set('subject_de', 'Betreff')
+            ->set('heading_de', 'Überschrift')
+            ->set('body_de', 'Inhalt')
+            ->call('prepareSend')
+            ->assertHasErrors(['selected_recipients.0'])
+            ->assertSet('confirmingSend', false);
+    }
+
     protected function customer(string $email, string $role = 'CLIENT', ?string $language = null): User
     {
         return User::create([
@@ -338,6 +426,21 @@ class EmailCampaignsTest extends TestCase
             'email' => $user->email_address,
             'locale' => $locale,
             'status' => EmailCampaignRecipient::STATUS_PENDING,
+        ]);
+    }
+
+    protected function shipmentFor(User $user, string $name): Shipment
+    {
+        return Shipment::create([
+            'tracking_id' => 'TRK-' . $user->id,
+            'recipient_name' => $name,
+            'recipient_email' => $user->email_address,
+            'destination' => 'Berlin, Deutschland',
+            'shipment_date' => '2026-12-12',
+            'due_date' => '2026-12-15',
+            'package_weight' => 4.5,
+            'reference_number' => 'REF-' . $user->id,
+            'package_qty' => 1,
         ]);
     }
 }

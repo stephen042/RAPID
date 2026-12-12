@@ -89,7 +89,7 @@
     </table>
 
     @include('mail.partials.button', [
-        'url' => route('tracker', ['tracking_id' => $shipment->tracking_id]),
+        'url' => route('track', ['tracking_code' => $shipment->tracking_id]),
         'label' => __('mail.common.track_shipment'),
     ])
 

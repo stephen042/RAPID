@@ -18,11 +18,12 @@
                     <div class="col-lg-12">
                         <div class="card rounded-4 bg-body-tertiary">
                             <div class="card-body">
-                                <form action="{{ route('tracker') }}" method="GET"
+                                <form action="{{ route('track') }}" method="GET"
                                     class="bg-body border border-secondary border-dashed rounded-4 p-2">
                                     <div class="input-group">
                                         <input class="form-control focus-shadow-none border-0 me-1" autofocus required
-                                            type="text" placeholder="Tracking ID" name="tracking_id">
+                                            type="text" placeholder="Tracking ID" name="tracking_code"
+                                            value="{{ request('tracking_code') ?: request('tracking_id') }}">
                                         <button type="submit" class="btn btn-primary rounded-4 mb-0">Track Order!</button>
                                     </div>
                                 </form>
@@ -58,7 +59,7 @@
                                                 <span
                                                     class="ms-auto text-end small badge border border-secondary border-dashed bg-secondary bg-opacity-25 rounded-3 d-inline-flex align-items-center">
                                                     <i class='bx bx-current-location bx-flashing me-2'></i>
-                                                    {{ $shipment_information->travelHistories->last()->status ?? 'Processing' }}
+                                                    {{ $shipment_information->travelHistories->last()?->status ?? 'Processing' }}
                                                 </span>
                                             </div>
                                         </div>

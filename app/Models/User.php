@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable implements HasLocalePreference
 {
@@ -60,5 +61,30 @@ class User extends Authenticatable implements HasLocalePreference
     public function preferredLocale()
     {
         return app(EmailLanguage::class)->resolve($this);
+    }
+
+    /**
+     * Get a readable customer name for admin interfaces and recipient chips.
+     *
+     * The users table has no dedicated name column in this application, so
+     * fall back to the latest shipment recipient name and finally to a
+     * readable version of the email address.
+     */
+    public function getDisplayNameAttribute(): string
+    {
+        $name = $this->attributes['name']
+            ?? $this->attributes['shipment_name']
+            ?? null;
+
+        if (is_string($name) && trim($name) !== '') {
+            return trim($name);
+        }
+
+        $localPart = Str::before((string) $this->email_address, '@');
+        $derived = trim(str_replace(['.', '_', '-'], ' ', $localPart));
+
+        return $derived !== ''
+            ? Str::headline($derived)
+            : (string) $this->email_address;
     }
 }

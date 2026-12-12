@@ -205,7 +205,7 @@
 
                     <!-- Sign up button -->
                     <li class="nav-item me-2 d-none d-sm-block">
-                        <a href="{{ route('tracker') }}"
+                        <a href="{{ route('track') }}"
                             class="btn btn-sm btn-light mb-0 d-flex align-items-center border border-secondary border-dashed rounded-3">
                             <i class="bx bxs-ship fs-6 me-2"></i>Track Order
                         </a>

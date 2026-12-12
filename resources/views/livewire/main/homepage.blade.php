@@ -63,11 +63,11 @@
                             </figcaption>
                         </figure>
                         <!-- Search -->
-                        <form action="{{ route('tracker') }}" method="GET"
+                        <form action="{{ route('track') }}" method="GET"
                             class="col-md-10 bg-body border border-secondary border-dashed rounded-4 position-relative p-2 mt-4 mt-md-5">
                             <div class="input-group">
                                 <input class="form-control focus-shadow-none border-0 me-1" required type="text"
-                                    placeholder="Tracking ID" name="tracking_id">
+                                    placeholder="Tracking ID" name="tracking_code">
                                 <button type="submit" class="btn btn-dark rounded-4 mb-0">Track
                                     Order!</button>
                             </div>
@@ -299,7 +299,7 @@ Client START -->
                             satisfaction</li>
                     </ul>
                     <!-- Button -->
-                    <a href="{{ route('tracker') }}"
+                    <a href="{{ route('track') }}"
                         class="btn btn-dark mb-0 rounded-4 d-inline-flex align-items-center">
                         <i class="bx bxs-ship fs-6 me-2"></i>Track Shipment</a>
                 </div>
@@ -418,7 +418,7 @@ Client START -->
                         packages are in safe hands every step of the way.</p>
                     <!-- Button -->
                     <a class="btn btn-dark me-3 mb-0 rounded-4 d-inline-flex align-items-center"
-                        href="{{ route('tracker') }}">
+                        href="{{ route('track') }}">
                         <i class="bx bxs-ship fs-6 me-2"></i>Track Shipment
                     </a>
                     <a class="icon-link icon-link-hover" href="javascript:void(0);">

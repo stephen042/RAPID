@@ -68,73 +68,115 @@
 
                         <!-- Recipients -->
                         <div class="mb-4">
-                            <h6 class="text-uppercase small text-body-secondary mb-3">1. Recipients</h6>
-
-                            <div class="row g-2 mb-3">
-                                <div class="col-md-6">
-                                    <label
-                                        class="border border-dashed rounded-4 p-3 d-block h-100 {{ $recipient_scope === 'all' ? 'border-primary' : '' }}">
-                                        <span class="form-check d-flex align-items-start gap-2 mb-0">
-                                            <input class="form-check-input mt-1" type="radio" value="all"
-                                                id="scope-all" wire:model.live="recipient_scope">
-                                            <span>
-                                                <span class="d-block fw-semibold">All registered customers</span>
-                                                <span class="d-block small text-body-secondary">
-                                                    {{ $allRecipientCount }} customer(s) will receive this campaign.
-                                                </span>
-                                            </span>
-                                        </span>
-                                    </label>
-                                </div>
-                                <div class="col-md-6">
-                                    <label
-                                        class="border border-dashed rounded-4 p-3 d-block h-100 {{ $recipient_scope === 'selected' ? 'border-primary' : '' }}">
-                                        <span class="form-check d-flex align-items-start gap-2 mb-0">
-                                            <input class="form-check-input mt-1" type="radio" value="selected"
-                                                id="scope-selected" wire:model.live="recipient_scope">
-                                            <span>
-                                                <span class="d-block fw-semibold">Selected customers</span>
-                                                <span class="d-block small text-body-secondary">
-                                                    Choose one or more specific customers below.
-                                                </span>
-                                            </span>
-                                        </span>
-                                    </label>
-                                </div>
+                            <div class="d-flex align-items-center mb-3">
+                                <h6 class="text-uppercase small text-body-secondary mb-0">1. Recipients</h6>
+                                <span class="badge bg-primary ms-auto">{{ $selectedCount }} selected</span>
                             </div>
 
-                            @if ($recipient_scope === 'selected')
-                                <div class="d-flex flex-column flex-sm-row gap-2 mb-2">
-                                    <div class="input-group input-group-sm flex-grow-1">
-                                        <span class="input-group-text bg-body"><i class="bx bx-search"></i></span>
-                                        <input type="search" class="form-control border border-dashed"
-                                            placeholder="Search customers by email address..."
-                                            wire:model.live.debounce.300ms="recipient_search">
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <button type="button" class="btn btn-sm btn-light border rounded-3"
+                                    wire:click="selectAllCustomers">
+                                    <i class="bx bx-group me-1"></i> Select all customers
+                                    ({{ $allRecipientCount }})
+                                </button>
+                                <button type="button" class="btn btn-sm btn-light border rounded-3"
+                                    wire:click="clearSelectedCustomers">
+                                    <i class="bx bx-x me-1"></i> Clear selection
+                                </button>
+                            </div>
+
+                            @if ($recipient_scope === 'all')
+                                <div class="alert alert-light border border-dashed rounded-4 mb-0">
+                                    <div class="d-flex align-items-start gap-2">
+                                        <i class="bx bx-check-circle text-success fs-5"></i>
+                                        <div>
+                                            <span class="d-block fw-semibold">All {{ $allRecipientCount }} eligible customers selected</span>
+                                            <span class="d-block small text-body-secondary">
+                                                Every registered customer account will receive this campaign, not only
+                                                the customers in the current search. Manager accounts are always excluded.
+                                            </span>
+                                        </div>
                                     </div>
-                                    <button type="button" class="btn btn-sm btn-light border rounded-3"
-                                        wire:click="selectVisibleCustomers">
-                                        Select all search results
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-light border rounded-3"
-                                        wire:click="clearSelectedCustomers">
-                                        Clear
-                                    </button>
+                                </div>
+                            @else
+                                <div class="mb-3">
+                                    <label class="form-label text-uppercase small" for="recipient_search">
+                                        Search customers
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-body"><i class="bx bx-search"></i></span>
+                                        <input id="recipient_search" type="search"
+                                            class="form-control border border-dashed @error('recipients') is-invalid @enderror"
+                                            placeholder="Type a customer name or email address..."
+                                            wire:model.live.debounce.250ms="recipient_search" autocomplete="off">
+                                    </div>
+
+                                    @if ($searchActive)
+                                        <div class="border border-dashed rounded-4 mt-2 overflow-auto"
+                                            style="max-height: 280px;">
+                                            @forelse ($customers as $customer)
+                                                @php $isSelected = in_array($customer['id'], $selected_recipients, true); @endphp
+                                                <button type="button"
+                                                    class="btn btn-link text-decoration-none text-start w-100 px-3 py-2 border-bottom rounded-0 d-flex align-items-center gap-2 {{ $isSelected ? 'bg-light' : '' }}"
+                                                    wire:key="customer-search-{{ $customer['id'] }}"
+                                                    @if ($isSelected) disabled
+                                                    @else
+                                                        wire:click="addRecipient({{ $customer['id'] }})" @endif>
+                                                    <span
+                                                        class="avatar avatar-xs bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                                        style="width: 34px; height: 34px;">
+                                                        {{ mb_strtoupper(mb_substr($customer['name'], 0, 1)) }}
+                                                    </span>
+                                                    <span class="text-truncate">
+                                                        <span
+                                                            class="d-block fw-semibold text-body text-truncate">{{ $customer['name'] }}</span>
+                                                        <span
+                                                            class="d-block small text-body-secondary text-truncate">{{ $customer['email'] }}</span>
+                                                    </span>
+                                                    <span class="ms-auto flex-shrink-0">
+                                                        @if ($isSelected)
+                                                            <i class="bx bx-check-circle text-success fs-5"></i>
+                                                        @else
+                                                            <i class="bx bx-plus-circle text-primary fs-5"></i>
+                                                        @endif
+                                                    </span>
+                                                </button>
+                                            @empty
+                                                <p class="text-body-secondary small mb-0 px-3 py-4 text-center">
+                                                    No customers matched “{{ $recipient_search }}”.
+                                                </p>
+                                            @endforelse
+                                        </div>
+
+                                        @if (count($customers) >= $searchLimit)
+                                            <div class="form-text mt-1">
+                                                Showing the first {{ $searchLimit }} matches. Keep typing to
+                                                narrow the list.
+                                            </div>
+                                        @endif
+                                    @endif
                                 </div>
 
-                                <div class="border border-dashed rounded-4 overflow-auto" style="max-height: 280px;">
-                                    @forelse ($customers as $customer)
-                                        <label
-                                            class="d-flex align-items-center gap-2 px-3 py-2 border-bottom mb-0">
-                                            <input class="form-check-input mt-0" type="checkbox"
-                                                value="{{ $customer->id }}" wire:model="selected_recipients">
-                                            <span class="text-truncate">{{ $customer->email_address }}</span>
-                                            <span class="badge bg-light text-body-secondary ms-auto flex-shrink-0">
-                                                {{ $customer->email_language ? strtoupper($customer->email_language) : 'DEFAULT' }}
+                                <div class="d-flex flex-wrap gap-2 mb-2">
+                                    @forelse ($selectedCustomers as $customer)
+                                        <span
+                                            class="badge bg-light text-body border rounded-pill d-inline-flex align-items-center gap-2 py-2 px-3"
+                                            wire:key="selected-customer-{{ $customer['id'] }}">
+                                            <span class="text-start">
+                                                <span class="d-block fw-semibold">{{ $customer['name'] }}</span>
+                                                <span class="d-block small text-body-secondary">{{ $customer['email'] }}</span>
                                             </span>
-                                        </label>
+                                            <button type="button"
+                                                class="btn btn-sm btn-link text-danger p-0 ms-1 flex-shrink-0"
+                                                wire:click="removeRecipient({{ $customer['id'] }})"
+                                                title="Remove {{ $customer['email'] }}"
+                                                aria-label="Remove {{ $customer['email'] }}">
+                                                <i class="bx bx-x fs-5"></i>
+                                            </button>
+                                        </span>
                                     @empty
-                                        <p class="text-body-secondary small mb-0 px-3 py-4 text-center">
-                                            No customers matched your search.
+                                        <p class="small text-body-secondary mb-0">
+                                            No customers selected yet. Search above to add customers.
                                         </p>
                                     @endforelse
                                 </div>
@@ -310,7 +352,7 @@
                                 <input type="url" id="action_url"
                                     class="form-control rounded-4 border border-dashed @error('action_url') is-invalid @enderror"
                                     wire:model="action_url" maxlength="2048"
-                                    placeholder="https://rapidcourier.live/tracker?tracking_id=...">
+                                    placeholder="https://rapidcourier.live/track?tracking_code=...">
                                 @error('action_url')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror

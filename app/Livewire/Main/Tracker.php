@@ -19,17 +19,18 @@ class Tracker extends Component
     // Mount the component and fetch shipment data
     public function mount()
     {
-        // Retrieve tracking ID from the query string
-        $tracking_id = request()->query('tracking_id');
+        // The public tracking page uses tracking_code. Accept tracking_id as a
+        // legacy alias so previously shared links keep working.
+        $tracking_code = request()->query('tracking_code') ?: request()->query('tracking_id');
 
-        if ($tracking_id) {
+        if ($tracking_code) {
             // Attempt to retrieve shipment data
-            $this->shipment_information = $this->getShipmentData($tracking_id);
+            $this->shipment_information = $this->getShipmentData($tracking_code);
 
             // If no shipment data is found, flash a message and redirect
             if (!$this->shipment_information) {
                 session()->flash('message', 'We were unable to find the shipment associated with the provided Tracking ID. Please verify the ID and try again. If the issue persists, kindly contact our support team for further assistance.');
-                return redirect()->route('tracker');
+                return redirect()->route('track');
             }
         }
     }
@@ -95,7 +96,8 @@ class Tracker extends Component
         }
 
         // Add map link to shipment information
-        $this->map_link = $this->shipment_information?->travelHistories->last()->map_link ?? null;
+        $lastHistory = $this->shipment_information?->travelHistories->last();
+        $this->map_link = $lastHistory?->map_link;
         $this->map_link = $this->isValidMapLink($this->map_link) ? $this->map_link : null;
 
         // Render the view with the shipment information

@@ -21,6 +21,9 @@ Route::prefix('/')->group(function () {
     // Main pages accessible to all users
     Route::get('/', Homepage::class)->name('homepage');
     Route::get('/contact', Contact::class)->name('contact');
+    // Canonical public tracking page. The /tracker alias is kept so old
+    // bookmarks and previously sent emails continue to work.
+    Route::get('/track', Tracker::class)->name('track');
     Route::get('/tracker', Tracker::class)->name('tracker');
 });
 

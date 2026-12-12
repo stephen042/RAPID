@@ -6,6 +6,7 @@ use App\Jobs\DispatchCampaignEmails;
 use App\Mail\CampaignMail;
 use App\Models\EmailCampaign;
 use App\Models\EmailCampaignRecipient;
+use App\Models\Shipment;
 use App\Models\User;
 use App\Support\EmailLanguage;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +21,11 @@ use Livewire\WithPagination;
 class EmailCampaigns extends Component
 {
     use WithPagination;
+
+    /**
+     * Maximum number of customer search results returned to the browser.
+     */
+    private const SEARCH_LIMIT = 10;
 
     #[Layout('layouts.dash')]
     #[Title('Email Campaigns')]
@@ -118,19 +124,80 @@ class EmailCampaigns extends Component
         $this->resetValidation();
     }
 
-    public function selectVisibleCustomers(): void
+    /**
+     * Select every eligible customer in the database. This uses the "all"
+     * scope instead of sending thousands of ids to the browser, so it stays
+     * fast even with a very large customer base.
+     */
+    public function selectAllCustomers(): void
     {
-        $ids = $this->customersQuery()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->authorizeManager();
 
-        $this->selected_recipients = array_values(array_unique(array_merge(
+        $this->recipient_scope = 'all';
+        $this->recipient_search = '';
+        $this->selected_recipients = [];
+        $this->resetValidation('recipients');
+    }
+
+    /**
+     * Add one searched customer to the selection without losing previous
+     * selections. Duplicate ids are ignored.
+     */
+    public function addRecipient(int $userId): void
+    {
+        $this->authorizeManager();
+
+        $user = User::query()
+            ->where('account_role', 'CLIENT')
+            ->find($userId);
+
+        if (! $user) {
+            $this->addError('recipients', 'That customer is no longer available.');
+
+            return;
+        }
+
+        // Adding an individual customer always switches back to a hand-picked
+        // selection; "all customers" is a separate mode.
+        if ($this->recipient_scope === 'all') {
+            $this->recipient_scope = 'selected';
+            $this->selected_recipients = [];
+        }
+
+        $ids = $this->selectedRecipientIds();
+        $id = (int) $user->id;
+
+        if (! in_array($id, $ids, true)) {
+            $ids[] = $id;
+        }
+
+        $this->selected_recipients = array_values($ids);
+        $this->resetValidation('recipients');
+    }
+
+    /**
+     * Remove one selected customer from the chips.
+     */
+    public function removeRecipient(int $userId): void
+    {
+        $this->authorizeManager();
+
+        $this->selected_recipients = array_values(array_filter(
             $this->selectedRecipientIds(),
-            $ids
-        )));
+            fn (int $id) => $id !== $userId
+        ));
+
+        $this->resetValidation('recipients');
     }
 
     public function clearSelectedCustomers(): void
     {
+        $this->authorizeManager();
+
+        $this->recipient_scope = 'selected';
         $this->selected_recipients = [];
+        $this->recipient_search = '';
+        $this->resetValidation('recipients');
     }
 
     public function saveDraft(): void
@@ -139,7 +206,12 @@ class EmailCampaigns extends Component
             'language_mode' => ['required', Rule::in(['recipient', 'de', 'en'])],
             'recipient_scope' => ['required', Rule::in(['selected', 'all'])],
             'selected_recipients' => ['array'],
-            'selected_recipients.*' => ['integer'],
+            'selected_recipients.*' => [
+                'integer',
+                Rule::exists('users', 'id')->where(
+                    fn ($query) => $query->where('account_role', 'CLIENT')->whereNull('deleted_at')
+                ),
+            ],
         ]);
 
         $campaign = $this->persistCampaign(EmailCampaign::STATUS_DRAFT);
@@ -360,11 +432,26 @@ class EmailCampaigns extends Component
             ->latest()
             ->paginate(10);
 
+        $search = trim($this->recipient_search);
+
+        // Results are only queried while the admin is searching, and only a
+        // small page is returned. Selected customers are loaded separately so
+        // changing the search never drops an earlier selection.
+        $customers = $this->recipient_scope === 'selected' && $search !== ''
+            ? $this->customersQuery()->get(['id', 'email_address', 'email_language'])
+            : collect();
+
+        $selectedUsers = $this->selectedCustomers();
+        $names = $this->customerNames($customers->merge($selectedUsers));
+
         return view('livewire.dash.email-campaigns', [
             'campaigns' => $campaigns,
-            'customers' => $this->customersQuery()->get(['id', 'email_address', 'email_language']),
+            'customers' => $this->customerRows($customers, $names),
+            'selectedCustomers' => $this->customerRows($selectedUsers, $names),
             'selectedCount' => $this->selectedCount(),
             'allRecipientCount' => $this->allRecipientCount(),
+            'searchActive' => $search !== '',
+            'searchLimit' => self::SEARCH_LIMIT,
         ]);
     }
 
@@ -395,7 +482,12 @@ class EmailCampaigns extends Component
             'language_mode' => ['required', Rule::in(['recipient', 'de', 'en'])],
             'recipient_scope' => ['required', Rule::in(['selected', 'all'])],
             'selected_recipients' => ['array'],
-            'selected_recipients.*' => ['integer'],
+            'selected_recipients.*' => [
+                'integer',
+                Rule::exists('users', 'id')->where(
+                    fn ($query) => $query->where('account_role', 'CLIENT')->whereNull('deleted_at')
+                ),
+            ],
             'action_url' => ['nullable', 'url', 'max:2048'],
         ];
 
@@ -523,27 +615,128 @@ class EmailCampaigns extends Component
 
     protected function selectedCount(): int
     {
-        return $this->recipient_scope === 'all'
-            ? $this->allRecipientCount()
-            : count($this->selectedRecipientIds());
+        if ($this->recipient_scope === 'all') {
+            return $this->allRecipientCount();
+        }
+
+        $ids = $this->selectedRecipientIds();
+
+        if (count($ids) === 0) {
+            return 0;
+        }
+
+        return User::query()
+            ->where('account_role', 'CLIENT')
+            ->whereIn('id', $ids)
+            ->count();
     }
 
     protected function allRecipientCount(): int
     {
-        return User::query()->where('account_role', 'CLIENT')->count();
-    }
-
-    protected function customersQuery()
-    {
         return User::query()
             ->where('account_role', 'CLIENT')
-            ->when($this->recipient_search !== '', function ($query) {
-                $search = '%' . $this->recipient_search . '%';
+            ->whereNotNull('email_address')
+            ->where('email_address', '<>', '')
+            ->count();
+    }
 
-                $query->where('email_address', 'like', $search);
+    /**
+     * Customers selected by hand, kept in the order they were added.
+     */
+    protected function selectedCustomers()
+    {
+        $ids = $this->selectedRecipientIds();
+
+        if (count($ids) === 0) {
+            return collect();
+        }
+
+        $users = User::query()
+            ->where('account_role', 'CLIENT')
+            ->whereIn('id', $ids)
+            ->get(['id', 'email_address', 'email_language'])
+            ->keyBy('id');
+
+        return collect($ids)
+            ->map(fn (int $id) => $users->get($id))
+            ->filter()
+            ->values();
+    }
+
+    /**
+     * Server-side customer search. A small page is returned to the browser,
+     * so the admin can search a very large customer base safely.
+     */
+    protected function customersQuery()
+    {
+        $term = trim($this->recipient_search);
+
+        return User::query()
+            ->where('account_role', 'CLIENT')
+            ->when($term !== '', function ($query) use ($term) {
+                $like = '%' . $term . '%';
+
+                $query->where(function ($query) use ($like) {
+                    $query->where('email_address', 'like', $like)
+                        ->orWhereIn('email_address', Shipment::query()
+                            ->select('recipient_email')
+                            ->whereNotNull('recipient_email')
+                            ->where('recipient_name', 'like', $like));
+                });
             })
             ->orderBy('email_address')
-            ->limit(100);
+            ->limit(self::SEARCH_LIMIT);
+    }
+
+    /**
+     * Load names recorded on shipments in one query, keyed by lower-case email.
+     *
+     * @return array<string, string>
+     */
+    protected function customerNames($users): array
+    {
+        $emails = collect($users)
+            ->pluck('email_address')
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($emails->isEmpty()) {
+            return [];
+        }
+
+        return Shipment::query()
+            ->whereIn('recipient_email', $emails->all())
+            ->whereNotNull('recipient_name')
+            ->orderByDesc('id')
+            ->get(['recipient_email', 'recipient_name'])
+            ->unique(fn ($shipment) => mb_strtolower((string) $shipment->recipient_email))
+            ->mapWithKeys(fn ($shipment) => [
+                mb_strtolower((string) $shipment->recipient_email) => $shipment->recipient_name,
+            ])
+            ->all();
+    }
+
+    /**
+     * Shape customers for the selector chips and search results.
+     *
+     * @return array<int, array{id: int, email: string, name: string, language: ?string}>
+     */
+    protected function customerRows($users, array $names): array
+    {
+        return collect($users)
+            ->map(function ($user) use ($names) {
+                $email = (string) $user->email_address;
+
+                return [
+                    'id' => (int) $user->id,
+                    'email' => $email,
+                    'name' => $names[mb_strtolower($email)] ?? $user->display_name,
+                    'language' => $user->email_language,
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     protected function hasActionText(): bool
