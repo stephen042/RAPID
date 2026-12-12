@@ -382,19 +382,27 @@
                         <!-- Content -->
                         <div class="col-lg-5 col-xl-4 ms-auto text-lg-end">
                             <ul class="list-group list-group-borderless mb-0">
-                                <li class="list-group-item mb-0">
-                                    <a href="tel:{{ $_ENV['PHONE_NUMBER'] }}" class="text-white fw-normal">
-                                        <i class="bi bi-headset me-1"></i> Call on: {{ $_ENV['PHONE_NUMBER'] }}
-                                    </a>
-                                </li>
+                                @if (config('mail.brand.support_phone'))
+                                    <li class="list-group-item mb-0">
+                                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', config('mail.brand.support_phone')) }}"
+                                            class="text-white fw-normal">
+                                            <i class="bi bi-headset me-1"></i> Call on:
+                                            {{ config('mail.brand.support_phone') }}
+                                        </a>
+                                    </li>
+                                @endif
                                 <li class="list-group-item text-white fw-normal mb-0">
                                     <i class="bi bi-clock me-1"></i> Time: 24 hrs daily (Closed on Sundays)
                                 </li>
-                                <li class="list-group-item mb-0">
-                                    <a href="mailto:{{ $_ENV['MAIL_FROM_ADDRESS'] }}" class="text-white fw-normal">
-                                        <i class="bi bi-envelope me-1"></i> Email: {{ $_ENV['MAIL_FROM_ADDRESS'] }}
-                                    </a>
-                                </li>
+                                @if (config('mail.brand.support_email'))
+                                    <li class="list-group-item mb-0">
+                                        <a href="mailto:{{ config('mail.brand.support_email') }}"
+                                            class="text-white fw-normal">
+                                            <i class="bi bi-envelope me-1"></i> Email:
+                                            {{ config('mail.brand.support_email') }}
+                                        </a>
+                                    </li>
+                                @endif
                             </ul>
                         </div>
                     </div> <!-- Row END -->

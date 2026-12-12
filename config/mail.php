@@ -137,10 +137,10 @@ return [
     */
 
     'brand' => [
-        'name' => env('MAIL_BRAND_NAME', env('APP_NAME', 'Rapid')),
+        'name' => env('MAIL_BRAND_NAME', env('APP_NAME', 'Rapid-Courier')),
         'tagline' => env('MAIL_BRAND_TAGLINE'),
-        'website' => env('MAIL_BRAND_WEBSITE', env('APP_URL', 'https://rapidcourier.live')),
-        'support_email' => env('MAIL_SUPPORT_ADDRESS', env('MAIL_FROM_ADDRESS', 'info@rapidcourier.live')),
+        'website' => env('MAIL_BRAND_WEBSITE', env('APP_URL', 'https://rapid-courier.online')),
+        'support_email' => env('MAIL_SUPPORT_ADDRESS', env('MAIL_FROM_ADDRESS', 'support@rapid-courier.online')),
         'support_phone' => env('PHONE_NUMBER'),
         'logo_url' => env('MAIL_LOGO_URL'),
     ],

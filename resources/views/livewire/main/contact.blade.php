@@ -1,3 +1,8 @@
+@php
+    $supportEmail = config('mail.brand.support_email');
+    $supportPhone = config('mail.brand.support_phone');
+@endphp
+
 <div>
     <!-- ======================= Main hero START -->
     <section class="pt-xl-8 pb-6">
@@ -22,8 +27,10 @@
                                     </nav>
                                     <!-- Title -->
                                     <h1 class="mb-3 h3 fw-light">Get in touch with customer support</h1>
-                                    <p class="mb-0">When you have a question, we’re here. <a
-                                            href="mailto:{{ $_ENV['MAIL_FROM_ADDRESS'] }}">{{ $_ENV['MAIL_FROM_ADDRESS'] }}</a>
+                                    <p class="mb-0">When you have a question, we’re here.
+                                        @if ($supportEmail)
+                                            <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>
+                                        @endif
                                     </p>
                                 </div>
 
@@ -102,10 +109,12 @@
                         <!-- Title -->
                         <h6 class="mb-3">Email us</h6>
                         <p>We're on top of things and aim to respond to all inquiries within 24 hours.</p>
-                        <a href="mailto:{{ $_ENV['MAIL_FROM_ADDRESS'] }}"
-                            class="heading-color text-primary-hover text-decoration-underline mb-0">
-                            {{ $_ENV['MAIL_FROM_ADDRESS'] }}
-                        </a>
+                        @if ($supportEmail)
+                            <a href="mailto:{{ $supportEmail }}"
+                                class="heading-color text-primary-hover text-decoration-underline mb-0">
+                                {{ $supportEmail }}
+                            </a>
+                        @endif
                     </div>
                 </div>
 
@@ -117,8 +126,10 @@
                         <!-- Title -->
                         <h6 class="mb-3">Call us</h6>
                         <p>Let's work together towards a common goal - get in touch!</p>
-                        <a href="tel:{{ $_ENV['PHONE_NUMBER'] }}"
-                            class="heading-color text-primary-hover text-decoration-underline mb-0">{{ $_ENV['PHONE_NUMBER'] }}</a>
+                        @if ($supportPhone)
+                            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $supportPhone) }}"
+                                class="heading-color text-primary-hover text-decoration-underline mb-0">{{ $supportPhone }}</a>
+                        @endif
                     </div>
                 </div>
 
