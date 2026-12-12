@@ -113,4 +113,36 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Email Language
+    |--------------------------------------------------------------------------
+    |
+    | This is the final application-level fallback. Admins can override it
+    | at runtime through the email settings screen. Individual customer
+    | preferences always take priority over this value.
+    |
+    */
+
+    'default_language' => env('MAIL_DEFAULT_LANGUAGE', 'de'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Brand Information
+    |--------------------------------------------------------------------------
+    |
+    | These values are used by the shared, branded email layout. The logo
+    | must be publicly reachable so that remote mail clients can load it.
+    |
+    */
+
+    'brand' => [
+        'name' => env('MAIL_BRAND_NAME', env('APP_NAME', 'Rapid')),
+        'tagline' => env('MAIL_BRAND_TAGLINE'),
+        'website' => env('MAIL_BRAND_WEBSITE', env('APP_URL', 'https://rapidcourier.live')),
+        'support_email' => env('MAIL_SUPPORT_ADDRESS', env('MAIL_FROM_ADDRESS', 'info@rapidcourier.live')),
+        'support_phone' => env('PHONE_NUMBER'),
+        'logo_url' => env('MAIL_LOGO_URL'),
+    ],
+
 ];

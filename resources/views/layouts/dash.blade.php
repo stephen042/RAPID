@@ -277,6 +277,20 @@
                                                     <i class="bx bx-package fs-6 me-2 mt-n1"></i>Create Shipment
                                                 </a>
                                             </li>
+                                            @if (auth()->user()->account_role === 'MANAGER')
+                                                <li class="nav-item">
+                                                    <a class="nav-link d-flex align-items-center rounded-4 {{ request()->routeIs('admin-settings') ? 'active' : '' }}"
+                                                        href="{{ route('admin-settings') }}">
+                                                        <i class="bx bx-envelope fs-6 me-2 mt-n1"></i>Email Settings
+                                                    </a>
+                                                </li>
+                                            @endif
+                                            <li class="nav-item">
+                                                <a class="nav-link d-flex align-items-center rounded-4 {{ request()->routeIs('account-settings') ? 'active' : '' }}"
+                                                    href="{{ route('account-settings') }}">
+                                                    <i class="bx bx-globe fs-6 me-2 mt-n1"></i>Language Preference
+                                                </a>
+                                            </li>
                                             <li class="nav-item">
                                                 @livewire('auth.logout')
                                             </li>

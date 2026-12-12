@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\EmailLanguage;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements HasLocalePreference
 {
     use HasFactory, Notifiable, SoftDeletes;
 
@@ -22,6 +24,7 @@ class User extends Authenticatable
         'password',
         'account_role',
         'account_status',
+        'email_language',
     ];
 
     /**
@@ -46,5 +49,16 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Get the customer's preferred email language.
+     *
+     * Returning the resolved value means Laravel mailables sent directly to
+     * a User automatically use the same priority as our explicit resolver.
+     */
+    public function preferredLocale()
+    {
+        return app(EmailLanguage::class)->resolve($this);
     }
 }

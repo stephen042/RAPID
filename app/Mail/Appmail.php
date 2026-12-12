@@ -2,8 +2,8 @@
 
 namespace App\Mail;
 
+use App\Support\EmailLanguage;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -13,18 +13,23 @@ class Appmail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public $title;
-    public $body;
-    public $subject;
-
     /**
      * Create a new message instance.
      */
-    public function __construct($title, $body, $subject)
-    {
-        $this->title = $title;
-        $this->body = $body;
-        $this->subject = $subject;
+    public function __construct(
+        public $title,
+        public $body,
+        public $subject,
+        public ?string $actionUrl = null,
+        public ?string $actionText = null,
+        ?string $locale = null,
+        ?string $recipientEmail = null
+    ) {
+        $resolvedLocale = $locale ?: ($recipientEmail
+            ? app(EmailLanguage::class)->forEmail($recipientEmail)
+            : app(EmailLanguage::class)->default());
+
+        $this->locale($resolvedLocale);
     }
 
     /**

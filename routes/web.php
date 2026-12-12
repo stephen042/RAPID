@@ -1,6 +1,8 @@
 <?php
 
 use App\Livewire\Auth\Login;
+use App\Livewire\Dash\AccountSettings;
+use App\Livewire\Dash\AdminSettings;
 use App\Livewire\Dash\CreateShipment;
 use App\Livewire\Dash\Dashboard;
 use App\Livewire\Dash\ManageShipment;
@@ -41,4 +43,6 @@ Route::prefix('dashboard')->middleware(['auth'])->group(function () {
     Route::get('/', Dashboard::class)->name('dashboard');
     Route::get('/manage-shipment', ManageShipment::class)->name('manage-shipment');
     Route::get('/create-shipment', CreateShipment::class)->name('create-shipment');
+    Route::get('/account-settings', AccountSettings::class)->name('account-settings');
+    Route::get('/settings', AdminSettings::class)->name('admin-settings');
 });

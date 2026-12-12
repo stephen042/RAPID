@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Lang;
 
 class TravelHistory extends Model
 {
@@ -38,5 +39,15 @@ class TravelHistory extends Model
     public function shipment()
     {
         return $this->belongsTo(Shipment::class);
+    }
+
+    /**
+     * Get the translated status label for the current email language.
+     */
+    public function statusLabel(): string
+    {
+        $key = 'mail.shipment_status.statuses.' . $this->status;
+
+        return Lang::has($key) ? __($key) : $this->status;
     }
 }

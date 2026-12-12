@@ -9,7 +9,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Illuminate\Support\Facades\Mail;
-use App\Mail\Appmail;
+use App\Mail\ShipmentStatusUpdated;
 
 
 class ManageShipment extends Component
@@ -154,38 +154,9 @@ class ManageShipment extends Component
         ]);
 
         // ✅ EMAIL CONTENT
-        $title = "Shipment Status Update";
-        $subject = "Update: Your Shipment ({$this->shipment_information->tracking_id})";
-
-        $formattedDate = Carbon::parse($history->timestamp)->format('F j, Y • g:i A');
-
-        $body = "
-            Hello {$this->shipment_information->recipient_name},
-
-            There is an update on your shipment:
-
-            ---------------------------------------
-            🔹 Current Status: {$history->status}
-
-            🔹 Feedback: {$history->feedback}
-
-            🔹 Location: {$history->location}
-
-            🔹 Updated At: {$formattedDate}
-            ---------------------------------------
-
-            You can continue tracking your shipment with your Tracking ID:
-            {$this->shipment_information->tracking_id}
-        ";
-
-
-        // ✅ SEND THE EMAIL
+        // Send the branded, localized shipment status email.
         Mail::to($this->shipment_information->recipient_email)
-            ->send(new Appmail(
-                title: $title,
-                body: $body,
-                subject: $subject
-            ));
+            ->send(new ShipmentStatusUpdated($this->shipment_information, $history));
 
         session()->flash('travel_history_message', 'New travel history entry added successfully and email sent.');
 
